@@ -53,6 +53,7 @@ export function fakeEl(overrides = {}) {
 /** A stand-in for chrome.storage with a working onChanged. */
 export function fakeChromeStorage() {
   let store = {};
+  let local = {};
   const listeners = [];
   return {
     storage: {
@@ -61,6 +62,15 @@ export function fakeChromeStorage() {
         set: async (obj) => {
           store = Object.assign({}, store, obj);
           for (const l of listeners) l({}, 'sync');
+        }
+      },
+      local: {
+        get: async (defaults) => Object.assign({}, defaults, local),
+        set: async (obj) => {
+          const changes = {};
+          for (const k of Object.keys(obj)) changes[k] = { oldValue: local[k], newValue: obj[k] };
+          local = Object.assign({}, local, obj);
+          for (const l of listeners) l(changes, 'local');
         }
       },
       onChanged: { addListener: (l) => listeners.push(l) }

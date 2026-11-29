@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-29
+
+### Added
+- Label backdrop setting: choose how dark the box behind the chapter and time labels is, from 0% (text only) to 100%.
+- Label position setting: show the time on the left and the chapter name on the right.
+
+### Changed
+- Redesigned settings popup with a live preview of the bar and labels, grouped sections, and light and dark themes.
+- Appearance sliders now update open YouTube tabs live and smoothly while dragging; the setting is saved on release.
+
 ## [1.1.1] - 2026-11-03
 
 ### Fixed
@@ -43,7 +53,8 @@ All notable changes to this project are documented here. The format follows
 - The chapter label no longer shows YouTube's "In this video" placeholder on
   videos without creator chapters.
 
-[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.0.0...v1.0.1

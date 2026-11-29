@@ -33,7 +33,9 @@
   opacity: 0;
   cursor: pointer;
   pointer-events: none;
-  transition: opacity 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    opacity 400ms cubic-bezier(0.4, 0, 0.2, 1),
+    height 120ms ease-out; /* smooths settings changes made from the popup */
 }
 
 #movie_player.ytp-autohide .yte-progress-overlay {
@@ -70,15 +72,34 @@
   font-weight: 500;
   font-family: 'YouTube Noto', 'Roboto', Arial, sans-serif;
   padding: 0.25em 0.8em;
-  background: rgba(0, 0, 0, 0.72);
   border-radius: 4px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    opacity 400ms cubic-bezier(0.4, 0, 0.2, 1),
+    /* these smooth settings changes made from the popup */
+    bottom 120ms ease-out,
+    font-size 120ms ease-out,
+    background-color 120ms linear,
+    text-shadow 120ms linear;
+}
+
+/* Backdrop from the "Label backdrop" setting. Scoped to the player so it also
+   wins over the fixed backdrop of an older copy of the extension that may be
+   installed alongside (a store build next to an unpacked one). A shadow that
+   grows as the box fades keeps the text readable on bright video. */
+#movie_player .yte-chapter-label,
+#movie_player .yte-time-label {
+  background: rgba(0, 0, 0, var(--yte-label-bg-opacity, 0.72));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, calc(1 - var(--yte-label-bg-opacity, 0.72)));
 }
 
 .yte-chapter-label { left: 12px; }
 .yte-time-label    { right: 12px; font-variant-numeric: tabular-nums; }
+
+/* "Swap sides" setting: time on the left, chapter name on the right. */
+html[data-yte-swap-labels] .yte-chapter-label { left: auto; right: 12px; }
+html[data-yte-swap-labels] .yte-time-label    { right: auto; left: 12px; }
 
 #movie_player.ytp-autohide .yte-chapter-label.yte-has-text,
 #movie_player.ytp-autohide .yte-time-label.yte-has-text {

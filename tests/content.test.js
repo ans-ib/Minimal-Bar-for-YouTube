@@ -30,7 +30,12 @@ globalThis.window = { location: { href: 'https://www.youtube.com/watch?v=abc', p
 globalThis.document = {
   readyState: 'complete',
   body: {},
-  documentElement: { style: { setProperty: (k, v) => { cssVars[k] = v; } }, setAttribute: (k, v) => { htmlAttrs[k] = v; }, getAttribute: () => null },
+  documentElement: {
+    style: { setProperty: (k, v) => { cssVars[k] = v; } },
+    setAttribute: (k, v) => { htmlAttrs[k] = v; },
+    removeAttribute: (k) => { delete htmlAttrs[k]; },
+    getAttribute: () => null
+  },
   getElementById: (id) => (id === 'movie_player' ? player : null),
   addEventListener: (t, f) => { docListeners[t] = f; },
   removeEventListener: (t) => { delete docListeners[t]; },
@@ -72,6 +77,36 @@ test('size changes apply live without touching wheel volume', async () => {
   await tick();
   assert.equal(cssVars['--yte-bar-height'], '8px');
   assert.equal(hasWheel(), false);
+});
+
+test('label background and side swap apply live', async () => {
+  assert.equal(cssVars['--yte-label-bg-opacity'], '0.72');
+  assert.equal('data-yte-swap-labels' in htmlAttrs, false);
+  await chrome.storage.sync.set({ labelBgOpacity: 30, swapLabels: true });
+  await tick();
+  assert.equal(cssVars['--yte-label-bg-opacity'], '0.3');
+  assert.equal('data-yte-swap-labels' in htmlAttrs, true);
+  await chrome.storage.sync.set({ swapLabels: false });
+  await tick();
+  assert.equal('data-yte-swap-labels' in htmlAttrs, false);
+});
+
+test('dragging a popup slider updates the page live without saving', async () => {
+  const { YteSettings } = await import('../src/common/settings.js');
+  const saved = await YteSettings.load();
+  await YteSettings.preview({ ...saved, labelBgOpacity: 15, barHeight: 9 });
+  await tick();
+  assert.equal(cssVars['--yte-label-bg-opacity'], '0.15');
+  assert.equal(cssVars['--yte-bar-height'], '9px');
+  assert.deepEqual(await YteSettings.load(), saved, 'nothing written to sync');
+  assert.equal(hasWheel(), false, 'a preview never toggles features');
+  // Releasing saves, and the saved values take over.
+  await YteSettings.save({ labelBgOpacity: 15 });
+  await tick();
+  assert.equal(cssVars['--yte-label-bg-opacity'], '0.15');
+  assert.equal(cssVars['--yte-bar-height'], saved.barHeight + 'px');
+  await YteSettings.save({ labelBgOpacity: 72 });
+  await tick();
 });
 
 test('the volume step setting reaches the wheel handler, live', async () => {

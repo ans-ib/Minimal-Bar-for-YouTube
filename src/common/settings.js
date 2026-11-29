@@ -29,25 +29,36 @@ export const YteSettings = {
     scrollVolume: true,   // mouse wheel over the video changes volume
     volumeStep: 5,        // percent the volume moves per wheel notch
     barHeight: 3,         // px, thickness of the minimal progress bar
-    labelFontSize: 12     // px, chapter / time label text size
+    labelFontSize: 12,    // px, chapter / time label text size
+    labelBgOpacity: 72,   // percent, darkness of the box behind the labels
+    swapLabels: false     // time on the left, chapter name on the right
   }),
 
   LIMITS: Object.freeze({
     volumeStep: [1, 20],
     barHeight: [1, 12],
-    labelFontSize: [10, 24]
+    labelFontSize: [10, 24],
+    labelBgOpacity: [0, 100]
   }),
 
-  /** @returns {{scrollVolume: boolean, volumeStep: number, barHeight: number, labelFontSize: number}} */
-  normalize(raw) {
+  /** Boolean settings; anything that isn't a real boolean keeps the default. */
+  SWITCHES: Object.freeze(['scrollVolume', 'swapLabels']),
+
+  /**
+   * @returns {{scrollVolume: boolean, volumeStep: number, barHeight: number,
+   *   labelFontSize: number, labelBgOpacity: number, swapLabels: boolean}}
+   */
+  normalize(raw, { round = true } = {}) {
     const out = Object.assign({}, this.DEFAULTS);
     if (!raw || typeof raw !== 'object') return out;
-    if (typeof raw.scrollVolume === 'boolean') out.scrollVolume = raw.scrollVolume;
+    for (const key of this.SWITCHES) {
+      if (typeof raw[key] === 'boolean') out[key] = raw[key];
+    }
     for (const key of Object.keys(this.LIMITS)) {
       const n = Number(raw[key]);
       if (Number.isFinite(n)) {
         const [lo, hi] = this.LIMITS[key];
-        out[key] = Math.min(hi, Math.max(lo, Math.round(n)));
+        out[key] = Math.min(hi, Math.max(lo, round ? Math.round(n) : n));
       }
     }
     return out;
@@ -85,10 +96,40 @@ export const YteSettings = {
     });
   },
 
-  /** Push size settings into CSS custom properties read by content.css. */
+  /** storage.local key that carries unsaved appearance values while a slider is dragged. */
+  LIVE_KEY: 'yteLivePreview',
+
+  /**
+   * Broadcast in-progress appearance values to open YouTube tabs while a
+   * slider is being dragged. Uses storage.local, which has no per-minute
+   * write quota (storage.sync allows about 120 writes a minute, so the
+   * synced save still happens once, on release).
+   */
+  async preview(settings) {
+    const storage = storageApi();
+    if (!storage || !storage.local) return;
+    // Not rounded: a drag passes through in-between values so it looks smooth.
+    await storage.local.set({ [this.LIVE_KEY]: this.normalize(settings, { round: false }) });
+  },
+
+  /** Call back with normalized values whenever the popup broadcasts a live preview. */
+  onLivePreview(callback) {
+    const storage = storageApi();
+    if (!storage || !storage.onChanged) return;
+    storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !changes[this.LIVE_KEY]) return;
+      const value = changes[this.LIVE_KEY].newValue;
+      if (value) callback(this.normalize(value, { round: false }));
+    });
+  },
+
+  /** Push appearance settings into the CSS variables and attribute read by content.css. */
   applyToDocument(settings) {
-    const style = document.documentElement.style;
-    style.setProperty('--yte-bar-height', settings.barHeight + 'px');
-    style.setProperty('--yte-label-font-size', settings.labelFontSize + 'px');
+    const html = document.documentElement;
+    html.style.setProperty('--yte-bar-height', settings.barHeight + 'px');
+    html.style.setProperty('--yte-label-font-size', settings.labelFontSize + 'px');
+    html.style.setProperty('--yte-label-bg-opacity', String(settings.labelBgOpacity / 100));
+    if (settings.swapLabels) html.setAttribute('data-yte-swap-labels', '');
+    else html.removeAttribute('data-yte-swap-labels');
   }
 };

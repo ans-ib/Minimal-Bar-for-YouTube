@@ -6,50 +6,106 @@
   <title>Minimal Bar for YouTube</title>
   <link rel="stylesheet" href="popup.css">
 </head>
-<body class="m-0 w-[300px] bg-white text-[13px] leading-snug text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100">
-  <main class="pb-2">
-    <header class="flex items-center gap-2.5 border-b border-neutral-200 px-4 pb-2.5 pt-3 dark:border-neutral-700">
-      <img class="rounded-md" src="../assets/icons/icon48.png" alt="" width="24" height="24">
-      <h1 class="m-0 text-sm font-semibold">Minimal Bar for YouTube</h1>
+<body class="m-0 w-[340px] bg-canvas text-[13px] leading-snug text-ink antialiased">
+  <main>
+    <!-- Header -->
+    <header class="hero flex items-center gap-3 px-4 pb-3 pt-4">
+      <img class="h-9 w-9 rounded-[10px] shadow-sm ring-1 ring-line" src="../assets/icons/icon48.png" alt="" width="36" height="36">
+      <div class="min-w-0 flex-1">
+        <h1 class="m-0 text-[15px] font-semibold tracking-[-0.01em]">Minimal Bar</h1>
+        <p class="m-0 text-xs text-muted">for YouTube</p>
+      </div>
+      <span id="version" class="hidden rounded-full bg-card px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted ring-1 ring-line"></span>
     </header>
 
-    <section class="flex items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
-      <div class="min-w-0">
-        <label for="scrollVolume" class="cursor-pointer font-medium">Scroll to change volume</label>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Roll the mouse wheel over the video to adjust the volume.</p>
+    <!-- Live preview of the minimal bar with the current settings -->
+    <div class="px-4">
+      <div id="preview" class="preview" aria-hidden="true">
+        <span class="preview-tag">Live preview</span>
+        <span class="preview-label preview-chapter">Getting started</span>
+        <span class="preview-label preview-time">4:12 / 12:48</span>
+        <div class="preview-bar">
+          <span class="preview-seg"><i></i></span>
+          <span class="preview-seg"><i></i></span>
+          <span class="preview-seg"><i></i></span>
+          <span class="preview-seg"><i></i></span>
+        </div>
       </div>
-      <input type="checkbox" id="scrollVolume" class="switch" role="switch">
+    </div>
+
+    <!-- Volume -->
+    <h2 class="section-title">Volume</h2>
+    <section class="card">
+      <div class="flex items-center gap-3 px-3.5 py-3">
+        <span class="icon-chip" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>
+        </span>
+        <div class="min-w-0 flex-1">
+          <label for="scrollVolume" class="block cursor-pointer font-medium">Scroll to change volume</label>
+          <p class="m-0 mt-0.5 text-xs text-muted">Mouse wheel over the video.</p>
+        </div>
+        <input type="checkbox" id="scrollVolume" class="switch" role="switch">
+      </div>
+      <div id="volumeStepRow" class="row">
+        <label for="volumeStep" class="row-title">Step per notch</label>
+        <input type="range" id="volumeStep" step="1" class="slider">
+        <output id="volumeStepValue" for="volumeStep" class="pill">5%</output>
+      </div>
     </section>
 
-    <section class="border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
-      <div class="mb-1.5 flex items-baseline justify-between">
-        <label for="volumeStep" class="cursor-pointer font-medium">Volume step</label>
-        <output id="volumeStepValue" for="volumeStep" class="text-xs tabular-nums text-neutral-500 dark:text-neutral-400">5%</output>
+    <!-- Appearance -->
+    <h2 class="section-title">Appearance</h2>
+    <section class="card">
+      <div class="row">
+        <label for="barHeight" class="row-title">Bar thickness</label>
+        <input type="range" id="barHeight" step="1" class="slider">
+        <output id="barHeightValue" for="barHeight" class="pill">3 px</output>
       </div>
-      <input type="range" id="volumeStep" step="1" class="range">
-      <p class="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">How much one notch of the wheel changes the volume.</p>
+      <div class="row">
+        <label for="labelFontSize" class="row-title">Label size</label>
+        <input type="range" id="labelFontSize" step="1" class="slider">
+        <output id="labelFontSizeValue" for="labelFontSize" class="pill">12 px</output>
+      </div>
+      <div class="row">
+        <label for="labelBgOpacity" class="row-title">Label backdrop</label>
+        <input type="range" id="labelBgOpacity" step="1" class="slider">
+        <output id="labelBgOpacityValue" for="labelBgOpacity" class="pill">72%</output>
+      </div>
+      <div class="row-split" role="radiogroup" aria-labelledby="layoutTitle">
+        <span id="layoutTitle" class="row-title">Label position</span>
+        <div class="segmented">
+          <label class="seg" title="Chapter left, time right">
+            <input type="radio" name="labelLayout" value="default" class="sr-only">
+            <span class="layout-diagram" aria-hidden="true"><span class="d-long"></span><span class="d-short"></span></span>
+            <span class="sr-only">Chapter left, time right</span>
+          </label>
+          <label class="seg" title="Time left, chapter right">
+            <input type="radio" name="labelLayout" value="swapped" class="sr-only">
+            <span class="layout-diagram is-swapped" aria-hidden="true"><span class="d-long"></span><span class="d-short"></span></span>
+            <span class="sr-only">Time left, chapter right</span>
+          </label>
+        </div>
+      </div>
     </section>
 
-    <section class="border-b border-neutral-200 px-4 py-3 dark:border-neutral-700">
-      <div class="mb-1.5 flex items-baseline justify-between">
-        <label for="barHeight" class="cursor-pointer font-medium">Bar thickness</label>
-        <output id="barHeightValue" for="barHeight" class="text-xs tabular-nums text-neutral-500 dark:text-neutral-400">3 px</output>
-      </div>
-      <input type="range" id="barHeight" step="1" class="range">
-    </section>
-
-    <section class="px-4 py-3">
-      <div class="mb-1.5 flex items-baseline justify-between">
-        <label for="labelFontSize" class="cursor-pointer font-medium">Label text size</label>
-        <output id="labelFontSizeValue" for="labelFontSize" class="text-xs tabular-nums text-neutral-500 dark:text-neutral-400">12 px</output>
-      </div>
-      <input type="range" id="labelFontSize" step="1" class="range">
-      <p class="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">Chapter name and time shown while the controls are hidden.</p>
-    </section>
-
-    <footer class="flex items-center justify-between px-4 pb-1 pt-2.5">
-      <button type="button" id="reset" class="link">Reset to defaults</button>
-      <span id="status" class="min-h-[1em] text-xs text-neutral-500 dark:text-neutral-400" aria-live="polite"></span>
+    <!-- Footer -->
+    <footer class="flex items-center gap-1 px-3 pb-3 pt-3">
+      <button type="button" id="reset" class="ghost-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Reset
+      </button>
+      <span id="status" class="status" role="status" aria-live="polite">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <span id="statusText">Saved</span>
+      </span>
+      <a class="ghost-btn ml-auto" href="https://github.com/ans-ib/Minimal-Bar-for-YouTube" target="_blank" rel="noopener noreferrer" title="Source code on GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>
+        <span class="sr-only">Source code</span>
+      </a>
+      <a class="ghost-btn support" href="https://ko-fi.com/ansib" target="_blank" rel="noopener noreferrer" title="Support on Ko-fi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+        Support
+      </a>
     </footer>
   </main>
 

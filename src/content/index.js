@@ -101,6 +101,8 @@ function initialize() {
   YteSettings.load().then((loaded) => {
     applySettings(loaded);
     YteSettings.onChange(applySettings);
+    // While a popup slider is dragged: appearance only, nothing is saved yet.
+    YteSettings.onLivePreview((live) => YteSettings.applyToDocument(live));
     new YouTubeDetector().init(initializeFeatures);
   });
 }
