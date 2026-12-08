@@ -22,8 +22,13 @@
     <div class="px-4">
       <div id="preview" class="preview" aria-hidden="true">
         <span class="preview-tag">Live preview</span>
-        <span class="preview-label preview-chapter">Getting started</span>
-        <span class="preview-label preview-time"><span class="preview-quality"><span class="preview-badge">Full HD</span><span class="preview-fps">60fps</span></span>4:12 / 12:48</span>
+        <div class="pv-corner pv-top-left" data-corner="top-left"></div>
+        <div class="pv-corner pv-top-right" data-corner="top-right"></div>
+        <div class="pv-corner pv-bottom-left" data-corner="bottom-left"></div>
+        <div class="pv-corner pv-bottom-right" data-corner="bottom-right"></div>
+        <span class="preview-label preview-chapter" data-label="chapter">Getting started</span>
+        <span class="preview-label preview-quality" data-label="quality"><span class="preview-badge">HD</span><span class="preview-fps">60fps</span></span>
+        <span class="preview-label preview-time" data-label="time">4:12 / 12:48</span>
         <div class="preview-bar">
           <span class="preview-seg"><i></i></span>
           <span class="preview-seg"><i></i></span>
@@ -42,7 +47,6 @@
         </span>
         <div class="min-w-0 flex-1">
           <label for="scrollVolume" class="block cursor-pointer font-medium">Scroll to change volume</label>
-          <p class="m-0 mt-0.5 text-xs text-muted">Mouse wheel over the video.</p>
         </div>
         <input type="checkbox" id="scrollVolume" class="switch" role="switch">
       </div>
@@ -71,24 +75,21 @@
         <input type="range" id="labelBgOpacity" step="1" class="slider">
         <output id="labelBgOpacityValue" for="labelBgOpacity" class="pill">72%</output>
       </div>
-      <div class="row-split" role="radiogroup" aria-labelledby="layoutTitle">
-        <span id="layoutTitle" class="row-title">Label position</span>
-        <div class="segmented">
-          <label class="seg" title="Chapter left, time right">
-            <input type="radio" name="labelLayout" value="default" class="sr-only">
-            <span class="layout-diagram" aria-hidden="true"><span class="d-long"></span><span class="d-short"></span></span>
-            <span class="sr-only">Chapter left, time right</span>
-          </label>
-          <label class="seg" title="Time left, chapter right">
-            <input type="radio" name="labelLayout" value="swapped" class="sr-only">
-            <span class="layout-diagram is-swapped" aria-hidden="true"><span class="d-long"></span><span class="d-short"></span></span>
-            <span class="sr-only">Time left, chapter right</span>
-          </label>
-        </div>
+      <!-- Label positions: a corner per label; the buttons are built by popup.js -->
+      <div class="pos-row" data-label="chapter">
+        <span class="row-title">Chapter</span>
+        <div class="corners" role="radiogroup" aria-label="Chapter position"></div>
+        <span class="off-slot"></span>
       </div>
-      <div class="row-split">
-        <label for="showQuality" class="row-title cursor-pointer">Show video quality</label>
-        <input type="checkbox" id="showQuality" class="switch" role="switch">
+      <div class="pos-row" data-label="quality">
+        <span class="row-title">Quality</span>
+        <div class="corners" role="radiogroup" aria-label="Quality position"></div>
+        <span class="off-slot"></span>
+      </div>
+      <div class="pos-row" data-label="time">
+        <span class="row-title">Time</span>
+        <div class="corners" role="radiogroup" aria-label="Time position"></div>
+        <span class="off-slot"></span>
       </div>
     </section>
 

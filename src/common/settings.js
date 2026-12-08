@@ -31,9 +31,18 @@ export const YteSettings = {
     barHeight: 3,         // px, thickness of the minimal progress bar
     labelFontSize: 12,    // px, chapter / time label text size
     labelBgOpacity: 72,   // percent, darkness of the box behind the labels
-    swapLabels: false,    // time on the left, chapter name on the right
-    showQuality: true     // playing quality ("1080p60") in front of the time
+    showQuality: true,    // playing quality label ("HD 60fps")
+    // Which corner of the player each label sits in (see POSITIONS).
+    chapterPosition: 'bottom-left',
+    qualityPosition: 'bottom-right',
+    timePosition: 'bottom-right'
   }),
+
+  /** Corners a label can be placed in. Labels sharing a corner line up side by side. */
+  POSITIONS: Object.freeze(['top-left', 'top-right', 'bottom-left', 'bottom-right']),
+
+  /** The labels, in the order they line up when they share a corner. */
+  LABELS: Object.freeze(['chapter', 'quality', 'time']),
 
   LIMITS: Object.freeze({
     volumeStep: [1, 20],
@@ -43,18 +52,30 @@ export const YteSettings = {
   }),
 
   /** Boolean settings; anything that isn't a real boolean keeps the default. */
-  SWITCHES: Object.freeze(['scrollVolume', 'swapLabels', 'showQuality']),
+  SWITCHES: Object.freeze(['scrollVolume', 'showQuality']),
 
   /**
    * @returns {{scrollVolume: boolean, volumeStep: number, barHeight: number,
-   *   labelFontSize: number, labelBgOpacity: number, swapLabels: boolean,
-   *   showQuality: boolean}}
+   *   labelFontSize: number, labelBgOpacity: number, showQuality: boolean,
+   *   chapterPosition: string, qualityPosition: string, timePosition: string}}
    */
   normalize(raw, { round = true } = {}) {
     const out = Object.assign({}, this.DEFAULTS);
     if (!raw || typeof raw !== 'object') return out;
     for (const key of this.SWITCHES) {
       if (typeof raw[key] === 'boolean') out[key] = raw[key];
+    }
+    // 1.2.0 to 1.3.x had a single "swap sides" switch. Carry it over until the
+    // user picks corners themselves.
+    const hasPositions = this.LABELS.some((l) => raw[l + 'Position'] !== undefined);
+    if (raw.swapLabels === true && !hasPositions) {
+      out.chapterPosition = 'bottom-right';
+      out.qualityPosition = 'bottom-left';
+      out.timePosition = 'bottom-left';
+    }
+    for (const label of this.LABELS) {
+      const key = label + 'Position';
+      if (this.POSITIONS.includes(raw[key])) out[key] = raw[key];
     }
     for (const key of Object.keys(this.LIMITS)) {
       const n = Number(raw[key]);
@@ -74,7 +95,9 @@ export const YteSettings = {
     const storage = storageApi();
     if (!storage) return this.normalize(null);
     try {
-      return this.normalize(await storage.sync.get(this.DEFAULTS));
+      // Everything stored (null), so normalize() can tell a saved value from a
+      // default and carry over settings from older versions.
+      return this.normalize(await storage.sync.get(null));
     } catch (e) {
       return this.normalize(null);
     }
@@ -131,8 +154,8 @@ export const YteSettings = {
     html.style.setProperty('--yte-bar-height', settings.barHeight + 'px');
     html.style.setProperty('--yte-label-font-size', settings.labelFontSize + 'px');
     html.style.setProperty('--yte-label-bg-opacity', String(settings.labelBgOpacity / 100));
-    if (settings.swapLabels) html.setAttribute('data-yte-swap-labels', '');
-    else html.removeAttribute('data-yte-swap-labels');
+    // Corner per label, in LABELS order; the overlay reads it to place them.
+    html.setAttribute('data-yte-layout', this.LABELS.map((l) => settings[l + 'Position']).join(' '));
     if (settings.showQuality) html.removeAttribute('data-yte-hide-quality');
     else html.setAttribute('data-yte-hide-quality', '');
   }

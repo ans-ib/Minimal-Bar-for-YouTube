@@ -145,20 +145,35 @@ test('volume-get publishes the current state', () => {
   assert.deepEqual(JSON.parse(attrs['data-yte-volume']), { volume: 65, muted: false });
 });
 
-test('quality-get publishes YouTube\'s own quality label, and only on change', () => {
+test('quality-get publishes the label, auto mode and best playable quality, only on change', () => {
+  let preferred = 'auto';
   player.getPlaybackQualityLabel = () => '1080p60';
+  player.getPreferredQuality = () => preferred;
+  // As YouTube returns it: Premium-only formats are listed but not playable.
+  player.getAvailableQualityData = () => [
+    { qualityLabel: '2160p60 Premium', isPlayable: false },
+    { qualityLabel: '1080p60', isPlayable: true },
+    { qualityLabel: '1440p60', isPlayable: true },
+    { qualityLabel: '480p', isPlayable: true }
+  ];
+  const read = () => JSON.parse(attrs['data-yte-quality']);
   let writes = 0;
   const realSet = document.documentElement.setAttribute;
   document.documentElement.setAttribute = (k, v) => { if (k === 'data-yte-quality') writes++; realSet(k, v); };
   docHandlers['yte-quality-get']();
-  assert.equal(attrs['data-yte-quality'], '1080p60');
+  assert.deepEqual(read(), { label: '1080p60', auto: true, best: '1440p60' });
   docHandlers['yte-quality-get']();
-  assert.equal(writes, 1, 'an unchanged label is not rewritten');
+  assert.equal(writes, 1, 'an unchanged state is not rewritten');
+  preferred = 'hd1080';
+  docHandlers['yte-quality-get']();
+  assert.equal(read().auto, false, 'picked by hand');
   player.getPlaybackQualityLabel = () => { throw new Error('not ready'); };
   docHandlers['yte-quality-get']();
-  assert.equal(attrs['data-yte-quality'], '');
+  assert.equal(read().label, '');
   document.documentElement.setAttribute = realSet;
   delete player.getPlaybackQualityLabel;
+  delete player.getPreferredQuality;
+  delete player.getAvailableQualityData;
 });
 
 // ---- Wheel interceptor ----

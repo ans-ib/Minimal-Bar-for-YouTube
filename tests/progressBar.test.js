@@ -18,7 +18,7 @@ let rafCb = null;
 globalThis.requestAnimationFrame = (fn) => { rafCb = fn; return 1; };
 globalThis.cancelAnimationFrame = () => {};
 
-const { NativeControlsEnhancer, formatQuality } = await import('../src/content/progressBar.js');
+const { NativeControlsEnhancer, formatQuality, describeQuality } = await import('../src/content/progressBar.js');
 
 // YouTube DOM, as captured in docs/youtube-player-dom.example.html: chapter
 // widths on the progress bar, and TWO chapter buttons (creator chapters and
@@ -54,7 +54,7 @@ test('builds one segment per non-empty chapter', () => {
 
 test('labels come from the visible chapter button', () => {
   assert.equal(e.chapterLabel.textContent, 'Intro');
-  assert.equal(e.timeText.textContent, '0:00 / 1:40');
+  assert.equal(e.timeLabel.textContent, '0:00 / 1:40');
 });
 
 test('fills reflect the current time per chapter', () => {
@@ -115,38 +115,79 @@ test('long videos format as h:mm:ss', () => {
   rafCb(1500);
   assert.equal(e.chapterFills.length, 1);
   assert.equal(fills()[0], 'scaleX(1)');
-  assert.equal(e.timeText.textContent, '1:01:01 / 1:01:01');
+  assert.equal(e.timeLabel.textContent, '1:01:01 / 1:01:01');
 });
 
-test('quality and time share one pill, quality first', () => {
-  assert.deepEqual(e.timeLabel.children.map((c) => c.className), ['yte-quality', 'yte-time-text']);
-  assert.deepEqual(e.qualityText.children.map((c) => c.className), ['yte-quality-badge', 'yte-quality-detail']);
-  // No page bridge in this fake document: no quality, so the part stays hidden.
-  assert.equal(e.qualityText.classList.contains('yte-has-quality'), false);
+const cornerOf = (label) => Object.keys(e.corners).find((k) => e.corners[k].children.includes(label));
+const inCorner = (position) => e.corners[position].children.map((c) => c.className.replace('yte-label ', ''));
+
+test('labels start in their default corners, quality before time', () => {
+  assert.deepEqual(Object.keys(e.corners), ['top-left', 'top-right', 'bottom-left', 'bottom-right']);
+  assert.deepEqual(inCorner('bottom-left'), ['yte-chapter-label']);
+  assert.deepEqual(inCorner('bottom-right'), ['yte-quality-label', 'yte-time-label']);
+  assert.deepEqual(e.qualityLabel.children.map((c) => c.className),
+    ['yte-quality-badge', 'yte-quality-detail', 'yte-quality-better']);
+  // No page bridge in this fake document: no quality, so the label stays hidden.
+  assert.equal(e.qualityLabel.classList.contains('yte-has-text'), false);
+});
+
+test('labels move to the corners chosen in the settings, and share corners side by side', () => {
+  const htmlAttrs = { 'data-yte-layout': 'top-right bottom-left bottom-left' };
+  document.documentElement = { getAttribute: (k) => (k in htmlAttrs ? htmlAttrs[k] : null) };
+  e.applyLayout();
+  assert.equal(cornerOf(e.chapterLabel), 'top-right');
+  // Time moved onto the side quality is on: they line up, in a fixed order.
+  assert.deepEqual(inCorner('bottom-left'), ['yte-quality-label', 'yte-time-label']);
+  assert.deepEqual(inCorner('bottom-right'), []);
+  // All three in one corner: still one row, never stacked on each other.
+  htmlAttrs['data-yte-layout'] = 'top-left top-left top-left';
+  e.applyLayout();
+  assert.deepEqual(inCorner('top-left'), ['yte-chapter-label', 'yte-quality-label', 'yte-time-label']);
+  // Unknown values fall back to the defaults.
+  htmlAttrs['data-yte-layout'] = 'middle';
+  e.applyLayout();
+  assert.deepEqual(inCorner('bottom-left'), ['yte-chapter-label']);
+  assert.deepEqual(inCorner('bottom-right'), ['yte-quality-label', 'yte-time-label']);
+  delete document.documentElement;
 });
 
 test('quality labels become familiar names', () => {
   const f = (label) => { const q = formatQuality(label); return q && `${q.badge}|${q.detail}`; };
   assert.equal(f('144p'), '|144p');
   assert.equal(f('480p'), '|480p');
-  assert.equal(f('720p'), 'HD|');
-  assert.equal(f('720p60'), 'HD|60fps');
-  assert.equal(f('1080p'), 'Full HD|');
-  assert.equal(f('1080p60'), 'Full HD|60fps');
-  assert.equal(f('1080p Premium'), 'Full HD|');
-  assert.equal(f('1440p'), '2K|');
+  assert.equal(f('720p'), '|720p');
+  assert.equal(f('720p60'), '|720p60', 'below 1080p, YouTube\'s own wording');
+  assert.equal(f('720p60 HDR'), '|720p60 HDR');
+  assert.equal(f('1080p'), 'HD|');
+  assert.equal(f('1080p60'), 'HD|60fps');
+  assert.equal(f('1080p Premium'), 'HD|');
+  assert.equal(f('1440p'), 'QHD|');
+  assert.equal(f('1440p60'), 'QHD|60fps');
   assert.equal(f('2160p'), '4K|');
   assert.equal(f('2160p60 HDR'), '4K|60fps HDR');
   assert.equal(f('4320p'), '8K|');
-  assert.equal(f('1080p30'), 'Full HD|', 'ordinary frame rates are not shown');
+  assert.equal(f('1080p30'), 'HD|', 'ordinary frame rates are not shown');
+  assert.equal(f('720p30'), '|720p');
   assert.equal(f('auto'), null);
   assert.equal(f(''), null);
+});
+
+test('auto-chosen quality is flagged, with the better quality it could play', () => {
+  const d = (state) => { const q = describeQuality(state); return q && `${q.badge}|${q.auto}|${q.better}`; };
+  assert.equal(d({ label: '1080p60', auto: true, best: '2160p60' }), 'HD|true|4K');
+  assert.equal(d({ label: '720p60', auto: true, best: '1440p60' }), '|true|QHD');
+  assert.equal(d({ label: '360p', auto: true, best: '720p60' }), '|true|720p', 'hint without the frame rate');
+  assert.equal(d({ label: '2160p60', auto: true, best: '2160p60' }), '4K|true|', 'already the best: no hint');
+  assert.equal(d({ label: '1080p60', auto: false, best: '2160p60' }), 'HD|false|', 'picked by hand: no hint');
+  assert.equal(d({ label: 'auto', auto: true, best: '2160p' }), null);
+  assert.equal(d(null), null);
 });
 
 test('the playing quality comes from the page bridge, and only real resolutions show', () => {
   const htmlAttrs = {};
   let asked = 0;
   let playerLabel = '1080p60';
+  let auto = false;
   globalThis.CustomEvent = class { constructor(type) { this.type = type; } };
   document.documentElement = {
     getAttribute: (k) => (k in htmlAttrs ? htmlAttrs[k] : null),
@@ -154,24 +195,37 @@ test('the playing quality comes from the page bridge, and only real resolutions 
   };
   // Stands in for inject.js answering in the page world.
   document.dispatchEvent = (ev) => {
-    if (ev.type === 'yte-quality-get') { asked++; htmlAttrs['data-yte-quality'] = playerLabel; }
+    if (ev.type !== 'yte-quality-get') return;
+    asked++;
+    htmlAttrs['data-yte-quality'] = JSON.stringify({ label: playerLabel, auto, best: '2160p60' });
   };
-  const shown = () => (e.qualityText.classList.contains('yte-has-quality')
+  const shown = () => (e.qualityLabel.classList.contains('yte-has-text')
     ? [e.qualityBadge.textContent, e.qualityDetail.textContent] : null);
   rafCb(1800);
-  assert.deepEqual(shown(), ['Full HD', '60fps']);
+  assert.deepEqual(shown(), ['HD', '60fps']);
   assert.equal(asked, 1);
+  assert.equal(e.qualityLabel.classList.contains('yte-quality-auto'), false, 'picked by hand: bold');
+  assert.equal(e.qualityBetter.textContent, '');
+  auto = true;
+  rafCb(2050);
+  assert.equal(e.qualityLabel.classList.contains('yte-quality-auto'), true, 'auto: not bold');
+  assert.equal(e.qualityBetter.textContent, '↑4K');
+  auto = false;
   playerLabel = 'auto';
-  rafCb(2100);
+  rafCb(2300);
   assert.equal(shown(), null, 'placeholders are never shown');
   playerLabel = '720p';
   htmlAttrs['data-yte-hide-quality'] = '';
-  rafCb(2400);
+  rafCb(2550);
   assert.equal(shown(), null, 'setting off');
-  assert.equal(asked, 2, 'the player is not asked while the setting is off');
+  assert.equal(asked, 3, 'the player is not asked while the setting is off');
   delete htmlAttrs['data-yte-hide-quality'];
-  rafCb(2700);
-  assert.deepEqual(shown(), ['HD', '']);
+  rafCb(2800);
+  assert.deepEqual(shown(), ['', '720p']);
+  // A malformed value from the page hides the part instead of throwing.
+  document.dispatchEvent = () => { htmlAttrs['data-yte-quality'] = '{broken'; };
+  rafCb(3050);
+  assert.equal(shown(), null);
   delete document.documentElement;
   delete document.dispatchEvent;
 });

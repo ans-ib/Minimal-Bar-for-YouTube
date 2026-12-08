@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- The quality label now shows when YouTube's Auto chose the quality: the name is no longer bold, and if a higher quality is available it is hinted after it, e.g. `HD ↑4K`. A quality picked by hand stays bold.
+- Label positions: put the chapter, quality and time labels in any corner of the player (top or bottom, left or right). Labels that share a corner line up side by side and never overlap, and a long chapter name is shortened rather than running into the other side. Quality can also be turned off here. This replaces the "swap sides" option; a swapped layout carries over.
+
+### Changed
+- The quality now has its own label instead of sharing one with the time.
+- Quality names: 1080p is now shown as HD and 1440p as QHD, and 720p and lower keep YouTube's own wording (e.g. `720p60`). 4K and 8K are unchanged.
+
 ## [1.3.0] - 2026-12-08
 
 ### Added

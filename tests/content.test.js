@@ -79,16 +79,28 @@ test('size changes apply live without touching wheel volume', async () => {
   assert.equal(hasWheel(), false);
 });
 
-test('label background and side swap apply live', async () => {
+test('label backdrop and positions apply live', async () => {
   assert.equal(cssVars['--yte-label-bg-opacity'], '0.72');
-  assert.equal('data-yte-swap-labels' in htmlAttrs, false);
-  await chrome.storage.sync.set({ labelBgOpacity: 30, swapLabels: true });
+  assert.equal(htmlAttrs['data-yte-layout'], 'bottom-left bottom-right bottom-right');
+  await chrome.storage.sync.set({ labelBgOpacity: 30, timePosition: 'top-left' });
   await tick();
   assert.equal(cssVars['--yte-label-bg-opacity'], '0.3');
-  assert.equal('data-yte-swap-labels' in htmlAttrs, true);
-  await chrome.storage.sync.set({ swapLabels: false });
+  assert.equal(htmlAttrs['data-yte-layout'], 'bottom-left bottom-right top-left');
+  await chrome.storage.sync.set({ timePosition: 'bottom-right' });
   await tick();
-  assert.equal('data-yte-swap-labels' in htmlAttrs, false);
+});
+
+test('a "swap sides" choice saved by 1.2 or 1.3 still shows swapped', async () => {
+  const fresh = fakeChromeStorage();
+  await fresh.storage.sync.set({ swapLabels: true, barHeight: 4 });
+  const saved = globalThis.chrome;
+  globalThis.chrome = fresh;
+  const { YteSettings } = await import('../src/common/settings.js');
+  const loaded = await YteSettings.load();
+  globalThis.chrome = saved;
+  assert.deepEqual([loaded.chapterPosition, loaded.qualityPosition, loaded.timePosition],
+    ['bottom-right', 'bottom-left', 'bottom-left']);
+  assert.equal(loaded.barHeight, 4);
 });
 
 test('dragging a popup slider updates the page live without saving', async () => {

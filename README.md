@@ -48,7 +48,7 @@ Prefer not to use a store? Every [release](https://github.com/ans-ib/Minimal-Bar
 
 </div>
 
-- **Minimal progress bar.** When YouTube hides its controls, a thin segmented progress bar (one segment per chapter) stays visible along the bottom edge of the player, with the current chapter name, the time and the playing quality (such as **Full HD** or **4K**) in small labels. It fades out again the moment YouTube's own controls come back, and during ads.
+- **Minimal progress bar.** When YouTube hides its controls, a thin segmented progress bar (one segment per chapter) stays visible along the bottom edge of the player, with the current chapter name, the time and the playing quality (such as `720p60`, **HD**, **QHD** or **4K**) in small labels. It fades out again the moment YouTube's own controls come back, and during ads.
 - **Wheel volume.** Roll the mouse wheel anywhere over the video to change the volume, in steps you choose (5% by default). A small indicator shows the new level. Trackpads are smoothed so a swipe doesn't jump straight to 0 or 100, scrolling up from mute unmutes, and the new volume is remembered the next time YouTube opens.
 - **Settings.** Click the toolbar icon to switch wheel volume off, set how much each wheel notch changes the volume, make the bar thicker, or make the labels larger. Changes apply instantly and sync with your browser profile.
 

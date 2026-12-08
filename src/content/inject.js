@@ -159,23 +159,46 @@
     }
   });
 
+  /** The highest quality this video can play, as YouTube labels it ("2160p60"). */
+  function bestQualityLabel(player) {
+    if (typeof player.getAvailableQualityData !== 'function') return '';
+    var data = player.getAvailableQualityData() || [];
+    var best = '';
+    var bestHeight = 0;
+    for (var i = 0; i < data.length; i++) {
+      var entry = data[i];
+      // Skip what this viewer can't play, such as Premium-only formats.
+      if (!entry || entry.isPlayable === false || !entry.qualityLabel) continue;
+      var height = parseInt(entry.qualityLabel, 10) || 0;
+      if (height > bestHeight) {
+        bestHeight = height;
+        best = String(entry.qualityLabel);
+      }
+    }
+    return best;
+  }
+
   /**
-   * Publishes the quality YouTube is playing, in YouTube's own words (the
-   * label in its quality menu, such as "1080p60"). Written only when it
-   * changes, so polling it does not churn the DOM.
+   * Publishes, as JSON, the quality YouTube is playing in its own words (the
+   * label in its quality menu, such as "1080p60"), whether that was chosen by
+   * Auto, and the best quality available. Written only when it changes, so
+   * polling it does not churn the DOM.
    */
   document.addEventListener('yte-quality-get', function () {
     var player = getPlayer();
-    var label = '';
+    var state = { label: '', auto: false, best: '' };
     try {
       if (player && typeof player.getPlaybackQualityLabel === 'function') {
-        label = String(player.getPlaybackQualityLabel() || '');
+        state.label = String(player.getPlaybackQualityLabel() || '');
+        state.auto = typeof player.getPreferredQuality === 'function' && player.getPreferredQuality() === 'auto';
+        state.best = bestQualityLabel(player);
       }
     } catch (err) {
-      /* Player not ready yet; no label. */
+      /* Player not ready yet; publish what we have. */
     }
+    var value = JSON.stringify(state);
     var html = document.documentElement;
-    if (html.getAttribute('data-yte-quality') !== label) html.setAttribute('data-yte-quality', label);
+    if (html.getAttribute('data-yte-quality') !== value) html.setAttribute('data-yte-quality', value);
   });
 
   document.addEventListener('yte-volume-get', function () {

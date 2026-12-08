@@ -30,6 +30,8 @@ export function fakeEl(overrides = {}) {
       contains: (c) => el._classes.has(c)
     },
     appendChild(child) {
+      // Like the DOM: appending a node moves it out of its current parent.
+      if (child.parentNode) child.parentNode.children = child.parentNode.children.filter((c) => c !== child);
       child.parentNode = el;
       el.children.push(child);
       return child;

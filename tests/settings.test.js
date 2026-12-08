@@ -23,7 +23,8 @@ globalThis.document = {
     removeAttribute: (k) => { delete htmlAttrs[k]; }
   }
 };
-const BASE = { scrollVolume: true, volumeStep: 5, barHeight: 3, labelFontSize: 12, labelBgOpacity: 72, swapLabels: false, showQuality: true };
+const BASE = { scrollVolume: true, volumeStep: 5, barHeight: 3, labelFontSize: 12, labelBgOpacity: 72, showQuality: true,
+  chapterPosition: 'bottom-left', qualityPosition: 'bottom-right', timePosition: 'bottom-right' };
 
 const { YteSettings } = await import('../src/common/settings.js');
 
@@ -52,10 +53,21 @@ test('live previews keep in-between values but still clamp', () => {
   assert.equal(YteSettings.normalize({ barHeight: 3.4 }).barHeight, 3, 'saved values are whole');
 });
 
-test('swapLabels accepts only real booleans', () => {
-  assert.equal(YteSettings.DEFAULTS.swapLabels, false);
-  assert.equal(YteSettings.normalize({ swapLabels: true }).swapLabels, true);
-  assert.equal(YteSettings.normalize({ swapLabels: 'yes' }).swapLabels, false);
+test('each label can go in any corner; anything else keeps the default', () => {
+  const s = YteSettings.normalize({ chapterPosition: 'top-right', qualityPosition: 'top-left', timePosition: 'middle' });
+  assert.equal(s.chapterPosition, 'top-right');
+  assert.equal(s.qualityPosition, 'top-left');
+  assert.equal(s.timePosition, 'bottom-right');
+});
+
+test('the old "swap sides" switch carries over until corners are chosen', () => {
+  const swapped = YteSettings.normalize({ swapLabels: true });
+  assert.deepEqual([swapped.chapterPosition, swapped.qualityPosition, swapped.timePosition],
+    ['bottom-right', 'bottom-left', 'bottom-left']);
+  assert.equal('swapLabels' in swapped, false);
+  const chosen = YteSettings.normalize({ swapLabels: true, timePosition: 'top-left' });
+  assert.deepEqual([chosen.chapterPosition, chosen.qualityPosition, chosen.timePosition],
+    ['bottom-left', 'bottom-right', 'top-left'], 'once corners are saved, the old switch is ignored');
 });
 
 test('the volume step defaults to 5 and stays within 1 to 20', () => {
@@ -87,15 +99,15 @@ test('save merges partial updates', async () => {
   assert.deepEqual(await YteSettings.load(), { ...BASE, scrollVolume: false, volumeStep: 10, barHeight: 6 });
 });
 
-test('applyToDocument writes the CSS variables and the swap attribute', async () => {
+test('applyToDocument writes the CSS variables and the label layout', async () => {
   YteSettings.applyToDocument(await YteSettings.load());
   assert.equal(cssVars['--yte-bar-height'], '6px');
   assert.equal(cssVars['--yte-label-font-size'], '12px');
   assert.equal(cssVars['--yte-label-bg-opacity'], '0.72');
-  assert.equal('data-yte-swap-labels' in htmlAttrs, false);
-  YteSettings.applyToDocument(YteSettings.normalize({ labelBgOpacity: 0, swapLabels: true }));
+  assert.equal(htmlAttrs['data-yte-layout'], 'bottom-left bottom-right bottom-right');
+  YteSettings.applyToDocument(YteSettings.normalize({ labelBgOpacity: 0, qualityPosition: 'top-left' }));
   assert.equal(cssVars['--yte-label-bg-opacity'], '0');
-  assert.equal('data-yte-swap-labels' in htmlAttrs, true);
+  assert.equal(htmlAttrs['data-yte-layout'], 'bottom-left top-left bottom-right');
 });
 
 test('video quality shows by default and can be turned off', () => {

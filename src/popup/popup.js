@@ -21,9 +21,7 @@ import { YteSettings } from '../common/settings.js';
 const $ = (id) => document.getElementById(id);
 
 const scrollVolume = $('scrollVolume');
-const showQuality = $('showQuality');
 const volumeStepRow = $('volumeStepRow');
-const layoutRadios = Array.from(document.querySelectorAll('input[name="labelLayout"]'));
 const preview = $('preview');
 const status = $('status');
 const statusText = $('statusText');
@@ -39,6 +37,67 @@ let state = YteSettings.normalize(null);
 /** The last values known to be in storage, so a finished drag saves only once. */
 let savedState = YteSettings.normalize(null);
 let statusTimer = 0;
+
+/** Readable corner names, for tooltips and screen readers. */
+const CORNER_NAMES = {
+  'top-left': 'Top left',
+  'top-right': 'Top right',
+  'bottom-left': 'Bottom left',
+  'bottom-right': 'Bottom right',
+  off: 'Off'
+};
+
+/**
+ * Builds a row of corner buttons per label (radio inputs named after the
+ * setting, e.g. chapterPosition). Quality also gets an Off button.
+ */
+function buildPositionPickers() {
+  const radios = [];
+  for (const row of document.querySelectorAll('.pos-row')) {
+    const label = row.dataset.label;
+    const group = row.querySelector('.corners');
+    const values = YteSettings.POSITIONS.concat(label === 'quality' ? ['off'] : []);
+    for (const value of values) {
+      const option = document.createElement('label');
+      option.className = 'corner-opt';
+      option.title = CORNER_NAMES[value];
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = label + 'Position';
+      input.value = value;
+      input.className = 'sr-only';
+      const icon = document.createElement('span');
+      icon.setAttribute('aria-hidden', 'true');
+      if (value === 'off') {
+        icon.className = 'corner-off';
+        icon.textContent = 'Off';
+      } else {
+        icon.className = 'corner-icon corner-' + value;
+      }
+      const name = document.createElement('span');
+      name.className = 'sr-only';
+      name.textContent = CORNER_NAMES[value];
+      option.append(input, icon, name);
+      // Off sits in its own column so the corner buttons line up across rows.
+      (value === 'off' ? row.querySelector('.off-slot') : group).appendChild(option);
+      radios.push(input);
+    }
+  }
+  return radios;
+}
+
+const positionRadios = buildPositionPickers();
+
+/** The value a position radio group should show: its corner, or Off for a hidden quality. */
+function positionValue(name) {
+  if (name === 'qualityPosition' && !state.showQuality) return 'off';
+  return state[name];
+}
+
+const previewCorners = {};
+for (const corner of preview.querySelectorAll('.pv-corner')) previewCorners[corner.dataset.corner] = corner;
+const previewLabels = {};
+for (const label of preview.querySelectorAll('.preview-label')) previewLabels[label.dataset.label] = label;
 
 /** The popup is about 1/3 the width of a real player, so labels are scaled down to look right. */
 const PREVIEW_FONT_SCALE = 0.8;
@@ -71,8 +130,15 @@ function renderPreview() {
   preview.style.setProperty('--pv-bar', state.barHeight + 'px');
   preview.style.setProperty('--pv-font', (state.labelFontSize * PREVIEW_FONT_SCALE).toFixed(1) + 'px');
   preview.style.setProperty('--pv-bg', String(state.labelBgOpacity / 100));
-  preview.classList.toggle('is-swapped', state.swapLabels);
   preview.classList.toggle('no-quality', !state.showQuality);
+  // Same corner layout as the real player: labels appended in a fixed order.
+  for (const label of YteSettings.LABELS) {
+    const corner = previewCorners[state[label + 'Position']];
+    if (corner) corner.appendChild(previewLabels[label]);
+  }
+  const topLeftUsed = YteSettings.LABELS.some((label) =>
+    state[label + 'Position'] === 'top-left' && (label !== 'quality' || state.showQuality));
+  preview.classList.toggle('has-top-left', topLeftUsed);
 }
 
 function renderVolumeStepEnabled() {
@@ -84,8 +150,7 @@ function render(settings) {
   state = Object.assign({}, settings);
   savedState = Object.assign({}, settings);
   scrollVolume.checked = state.scrollVolume;
-  showQuality.checked = state.showQuality;
-  for (const radio of layoutRadios) radio.checked = (radio.value === 'swapped') === state.swapLabels;
+  for (const radio of positionRadios) radio.checked = radio.value === positionValue(radio.name);
   for (const key of Object.keys(sliders)) {
     const { input, output, unit } = sliders[key];
     input.value = state[key];
@@ -119,18 +184,16 @@ scrollVolume.addEventListener('change', () => {
   save({ scrollVolume: state.scrollVolume });
 });
 
-showQuality.addEventListener('change', () => {
-  state.showQuality = savedState.showQuality = showQuality.checked;
-  renderPreview();
-  save({ showQuality: state.showQuality });
-});
-
-for (const radio of layoutRadios) {
+for (const radio of positionRadios) {
   radio.addEventListener('change', () => {
     if (!radio.checked) return;
-    state.swapLabels = savedState.swapLabels = radio.value === 'swapped';
+    const partial = radio.value === 'off'
+      ? { showQuality: false }
+      : { [radio.name]: radio.value, ...(radio.name === 'qualityPosition' ? { showQuality: true } : {}) };
+    Object.assign(state, partial);
+    Object.assign(savedState, partial);
     renderPreview();
-    save({ swapLabels: state.swapLabels });
+    save(partial);
   });
 }
 

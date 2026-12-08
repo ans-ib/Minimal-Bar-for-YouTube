@@ -9,12 +9,14 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+import { YteSettings } from '../common/settings.js';
+
 /**
  * NativeControlsEnhancer
  *
  * Renders an independent overlay inside the player: a slim segmented progress
- * bar (one segment per chapter), a chapter label and a time label (with the
- * playing quality in front of the time). The overlay
+ * bar (one segment per chapter) and chapter, quality and time labels, each in
+ * the corner of the player chosen in the settings. The overlay
  * is fade-toggled purely by CSS keyed off YouTube's own `.ytp-autohide` class,
  * so YouTube's chrome is never touched and no layout reflow is forced when the
  * controls hide or show.
@@ -25,14 +27,15 @@
  */
 /**
  * Turns YouTube's quality label into what the overlay shows: a familiar name
- * (shown in bold), plus the frame rate and HDR when they apply.
+ * for 1080p and up (shown in bold), plus the frame rate and HDR when they
+ * apply. Lower qualities keep YouTube's own wording.
  *
- *   "720p"         -> HD
- *   "1080p60"      -> Full HD  60fps
- *   "1440p"        -> 2K
+ *   "480p"         -> 480p
+ *   "720p60"       -> 720p60
+ *   "1080p60"      -> HD  60fps
+ *   "1440p"        -> QHD
  *   "2160p60 HDR"  -> 4K  60fps HDR
  *   "4320p"        -> 8K
- *   "480p"         -> 480p (no badge, as YouTube shows none for these)
  *
  * @param {string} label YouTube's label, e.g. from getPlaybackQualityLabel()
  * @returns {{badge: string, detail: string} | null} null if it isn't a resolution
@@ -45,16 +48,37 @@ export function formatQuality(label) {
   const hdr = /\bHDR\b/i.test(match[3]);
   const badge = height >= 4320 ? '8K'
     : height >= 2160 ? '4K'
-      : height >= 1440 ? '2K'
-        : height >= 1080 ? 'Full HD'
-          : height >= 720 ? 'HD'
-            : '';
+      : height >= 1440 ? 'QHD'
+        : height >= 1080 ? 'HD'
+          : '';
+  // 24/25/30 are the norm, so only higher frame rates are worth showing.
+  const highFps = fps > 30 ? fps : 0;
   const detail = [
-    badge ? '' : height + 'p',
-    fps > 30 ? fps + 'fps' : '', // 24/25/30 are the norm, so only higher rates are worth showing
+    badge ? (highFps ? highFps + 'fps' : '') : height + 'p' + (highFps || ''),
     hdr ? 'HDR' : ''
   ].filter(Boolean).join(' ');
   return { badge, detail };
+}
+
+/**
+ * What the quality part shows, from the state the page bridge publishes.
+ * When Auto chose the quality it is marked `auto` (shown not bold), and if a
+ * higher quality is available, `better` names it for a dim "↑4K" hint
+ * (just the name or resolution, without the frame rate).
+ *
+ * @param {{label?: string, auto?: boolean, best?: string} | null} state
+ * @returns {{badge: string, detail: string, auto: boolean, better: string} | null}
+ */
+export function describeQuality(state) {
+  const quality = state && formatQuality(state.label);
+  if (!quality) return null;
+  const auto = !!state.auto;
+  let better = '';
+  if (auto && parseInt(state.best, 10) > parseInt(state.label, 10)) {
+    const best = formatQuality(state.best);
+    if (best) better = best.badge || parseInt(state.best, 10) + 'p';
+  }
+  return { badge: quality.badge, detail: quality.detail, auto, better };
 }
 
 export class NativeControlsEnhancer {
@@ -71,10 +95,12 @@ export class NativeControlsEnhancer {
     this.lastChapterText = '';
     this.lastTimeText = '';
     this.lastQualityText = '';
-    this.qualityText = null;
+    this.lastLayout = null;
+    this.corners = {};
+    this.qualityLabel = null;
     this.qualityBadge = null;
     this.qualityDetail = null;
-    this.timeText = null;
+    this.qualityBetter = null;
     this.lastDomPoll = -Infinity;
     this.running = false;
     this.rafId = 0;
@@ -98,33 +124,65 @@ export class NativeControlsEnhancer {
     this.overlay.addEventListener('click', this.handleSeek);
     this.player.appendChild(this.overlay);
 
-    this.chapterLabel = document.createElement('div');
-    this.chapterLabel.className = 'yte-chapter-label';
-    this.player.appendChild(this.chapterLabel);
+    // One row per corner. Labels are placed into the corner chosen in the
+    // settings; labels sharing a corner line up side by side, so they can
+    // never overlap, and each corner is capped at half the player's width
+    // (content.css) so left and right corners can't collide either.
+    this.corners = {};
+    for (const position of YteSettings.POSITIONS) {
+      const corner = document.createElement('div');
+      corner.className = 'yte-corner yte-corner-' + position;
+      this.player.appendChild(corner);
+      this.corners[position] = corner;
+    }
 
-    // One pill holds the quality and the time: "1080p60 | 4:12 / 12:48".
-    // Sharing it means size, backdrop and side settings apply to both.
-    this.timeLabel = document.createElement('div');
-    this.timeLabel.className = 'yte-time-label';
-    this.qualityText = document.createElement('span');
-    this.qualityText.className = 'yte-quality';
+    this.chapterLabel = document.createElement('div');
+    this.chapterLabel.className = 'yte-label yte-chapter-label';
+
+    this.qualityLabel = document.createElement('div');
+    this.qualityLabel.className = 'yte-label yte-quality-label';
     this.qualityBadge = document.createElement('span');
     this.qualityBadge.className = 'yte-quality-badge';
     this.qualityDetail = document.createElement('span');
     this.qualityDetail.className = 'yte-quality-detail';
-    this.qualityText.appendChild(this.qualityBadge);
-    this.qualityText.appendChild(this.qualityDetail);
-    this.timeText = document.createElement('span');
-    this.timeText.className = 'yte-time-text';
-    this.timeLabel.appendChild(this.qualityText);
-    this.timeLabel.appendChild(this.timeText);
-    this.player.appendChild(this.timeLabel);
+    this.qualityBetter = document.createElement('span');
+    this.qualityBetter.className = 'yte-quality-better';
+    this.qualityLabel.appendChild(this.qualityBadge);
+    this.qualityLabel.appendChild(this.qualityDetail);
+    this.qualityLabel.appendChild(this.qualityBetter);
+
+    this.timeLabel = document.createElement('div');
+    this.timeLabel.className = 'yte-label yte-time-label';
+
+    this.applyLayout();
+  }
+
+  /**
+   * Puts each label into its corner, as set by the "Label positions"
+   * settings (the data-yte-layout attribute written by YteSettings). Labels
+   * are appended in a fixed order (chapter, quality, time), so a shared
+   * corner always reads the same way. Runs only when the layout changes.
+   */
+  applyLayout() {
+    const html = document.documentElement;
+    const raw = (html && typeof html.getAttribute === 'function' && html.getAttribute('data-yte-layout')) || '';
+    if (raw === this.lastLayout) return;
+    this.lastLayout = raw;
+    const chosen = raw.split(' ');
+    const labels = { chapter: this.chapterLabel, quality: this.qualityLabel, time: this.timeLabel };
+    YteSettings.LABELS.forEach((name, i) => {
+      const position = YteSettings.POSITIONS.includes(chosen[i])
+        ? chosen[i]
+        : YteSettings.DEFAULTS[name + 'Position'];
+      this.corners[position].appendChild(labels[name]);
+    });
   }
 
   frame(now) {
     if (!this.running) return;
     if (now - this.lastDomPoll >= NativeControlsEnhancer.DOM_POLL_MS) {
       this.lastDomPoll = now;
+      this.applyLayout();
       this.rebuildChaptersIfNeeded();
       this.updateChapterText();
       this.updateTimeText();
@@ -237,34 +295,43 @@ export class NativeControlsEnhancer {
     const text = total ? `${current} / ${total}` : current;
     if (text !== this.lastTimeText) {
       this.lastTimeText = text;
-      this.timeText.textContent = text;
+      this.timeLabel.textContent = text;
       this.timeLabel.classList.toggle('yte-has-text', !!text);
     }
   }
 
   /**
-   * The playing quality as YouTube names it ("720p", "1080p60", ...), read
-   * through the page-world bridge. Empty when the setting is off, the player
-   * isn't ready, or the bridge is unavailable.
+   * The quality state the page bridge publishes, as raw JSON
+   * ({label, auto, best}). Empty when the setting is off or the bridge is
+   * unavailable.
    */
   readQuality() {
     const html = document.documentElement;
     if (!html || typeof document.dispatchEvent !== 'function') return '';
     if (html.getAttribute('data-yte-hide-quality') !== null) return '';
     document.dispatchEvent(new CustomEvent('yte-quality-get'));
-    return (html.getAttribute('data-yte-quality') || '').trim();
+    return html.getAttribute('data-yte-quality') || '';
   }
 
   updateQualityText() {
-    const label = this.readQuality();
-    if (label === this.lastQualityText) return;
-    this.lastQualityText = label;
+    const raw = this.readQuality();
+    if (raw === this.lastQualityText) return;
+    this.lastQualityText = raw;
+    let state = null;
+    try {
+      state = raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      state = null;
+    }
     // Only real resolutions; never "auto" or a placeholder.
-    const quality = formatQuality(label);
+    const quality = describeQuality(state);
     this.qualityBadge.textContent = quality ? quality.badge : '';
     this.qualityDetail.textContent = quality ? quality.detail : '';
-    // Without a quality the part and its divider are hidden (content.css).
-    this.qualityText.classList.toggle('yte-has-quality', !!quality);
+    this.qualityBetter.textContent = quality && quality.better ? '↑' + quality.better : '';
+    // Auto-chosen quality is shown not bold (content.css).
+    this.qualityLabel.classList.toggle('yte-quality-auto', !!(quality && quality.auto));
+    // Without a quality the label is hidden and takes no room in its corner.
+    this.qualityLabel.classList.toggle('yte-has-text', !!quality);
   }
 
   formatTime(seconds) {
@@ -298,15 +365,17 @@ export class NativeControlsEnhancer {
       this.overlay.removeEventListener('click', this.handleSeek);
       this.overlay.remove();
     }
-    if (this.chapterLabel) this.chapterLabel.remove();
-    if (this.timeLabel) this.timeLabel.remove();
+    // The labels live inside the corners, so removing the corners removes them.
+    for (const corner of Object.values(this.corners)) corner.remove();
+    this.corners = {};
     this.overlay = null;
     this.chapterLabel = null;
+    this.qualityLabel = null;
     this.timeLabel = null;
-    this.qualityText = null;
     this.qualityBadge = null;
     this.qualityDetail = null;
-    this.timeText = null;
+    this.qualityBetter = null;
+    this.lastLayout = null;
     this.chapterFills = [];
   }
 }
