@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-08
+
 ### Added
 - The quality label now shows when YouTube's Auto chose the quality: the name is no longer bold, and if a higher quality is available it is hinted after it, e.g. `HD ↑4K`. A quality picked by hand stays bold.
 - Label positions: put the chapter, quality and time labels in any corner of the player (top or bottom, left or right). Labels that share a corner line up side by side and never overlap, and a long chapter name is shortened rather than running into the other side. Quality can also be turned off here. This replaces the "swap sides" option; a swapped layout carries over.
@@ -66,7 +68,8 @@ All notable changes to this project are documented here. The format follows
 - The chapter label no longer shows YouTube's "In this video" placeholder on
   videos without creator chapters.
 
-[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.1.0...v1.1.1
