@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-08
+
 ### Added
 - Video quality label: the quality YouTube is playing is shown in front of the time while the controls are hidden, by its familiar name (HD, Full HD, 2K, 4K, 8K) plus the frame rate above 30fps and HDR. It can be turned off in the settings.
 
@@ -56,7 +58,8 @@ All notable changes to this project are documented here. The format follows
 - The chapter label no longer shows YouTube's "In this video" placeholder on
   videos without creator chapters.
 
-[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.0.1...v1.1.0
