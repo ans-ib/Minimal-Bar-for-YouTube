@@ -9,7 +9,7 @@
 <body class="m-0 w-[340px] bg-canvas text-[13px] leading-snug text-ink antialiased">
   <main>
     <!-- Header -->
-    <header class="hero flex items-center gap-3 px-4 pb-3 pt-4">
+    <header class="hero flex items-center gap-3 px-4 pb-3 pt-3.5">
       <img class="h-9 w-9 rounded-[10px] shadow-sm ring-1 ring-line" src="../assets/icons/icon48.png" alt="" width="36" height="36">
       <div class="min-w-0 flex-1">
         <h1 class="m-0 text-[15px] font-semibold tracking-[-0.01em]">Minimal Bar</h1>
@@ -23,7 +23,7 @@
       <div id="preview" class="preview" aria-hidden="true">
         <span class="preview-tag">Live preview</span>
         <span class="preview-label preview-chapter">Getting started</span>
-        <span class="preview-label preview-time">4:12 / 12:48</span>
+        <span class="preview-label preview-time"><span class="preview-quality"><span class="preview-badge">Full HD</span><span class="preview-fps">60fps</span></span>4:12 / 12:48</span>
         <div class="preview-bar">
           <span class="preview-seg"><i></i></span>
           <span class="preview-seg"><i></i></span>
@@ -85,6 +85,10 @@
             <span class="sr-only">Time left, chapter right</span>
           </label>
         </div>
+      </div>
+      <div class="row-split">
+        <label for="showQuality" class="row-title cursor-pointer">Show video quality</label>
+        <input type="checkbox" id="showQuality" class="switch" role="switch">
       </div>
     </section>
 

@@ -23,7 +23,7 @@ globalThis.document = {
     removeAttribute: (k) => { delete htmlAttrs[k]; }
   }
 };
-const BASE = { scrollVolume: true, volumeStep: 5, barHeight: 3, labelFontSize: 12, labelBgOpacity: 72, swapLabels: false };
+const BASE = { scrollVolume: true, volumeStep: 5, barHeight: 3, labelFontSize: 12, labelBgOpacity: 72, swapLabels: false, showQuality: true };
 
 const { YteSettings } = await import('../src/common/settings.js');
 
@@ -96,4 +96,13 @@ test('applyToDocument writes the CSS variables and the swap attribute', async ()
   YteSettings.applyToDocument(YteSettings.normalize({ labelBgOpacity: 0, swapLabels: true }));
   assert.equal(cssVars['--yte-label-bg-opacity'], '0');
   assert.equal('data-yte-swap-labels' in htmlAttrs, true);
+});
+
+test('video quality shows by default and can be turned off', () => {
+  assert.equal(YteSettings.DEFAULTS.showQuality, true);
+  YteSettings.applyToDocument(YteSettings.normalize({ showQuality: false }));
+  assert.equal('data-yte-hide-quality' in htmlAttrs, true);
+  YteSettings.applyToDocument(YteSettings.normalize({ showQuality: true }));
+  assert.equal('data-yte-hide-quality' in htmlAttrs, false);
+  assert.equal(YteSettings.normalize({ showQuality: 'off' }).showQuality, true);
 });

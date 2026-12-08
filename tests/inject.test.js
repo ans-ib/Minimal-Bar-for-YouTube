@@ -145,6 +145,22 @@ test('volume-get publishes the current state', () => {
   assert.deepEqual(JSON.parse(attrs['data-yte-volume']), { volume: 65, muted: false });
 });
 
+test('quality-get publishes YouTube\'s own quality label, and only on change', () => {
+  player.getPlaybackQualityLabel = () => '1080p60';
+  let writes = 0;
+  const realSet = document.documentElement.setAttribute;
+  document.documentElement.setAttribute = (k, v) => { if (k === 'data-yte-quality') writes++; realSet(k, v); };
+  docHandlers['yte-quality-get']();
+  assert.equal(attrs['data-yte-quality'], '1080p60');
+  docHandlers['yte-quality-get']();
+  assert.equal(writes, 1, 'an unchanged label is not rewritten');
+  player.getPlaybackQualityLabel = () => { throw new Error('not ready'); };
+  docHandlers['yte-quality-get']();
+  assert.equal(attrs['data-yte-quality'], '');
+  document.documentElement.setAttribute = realSet;
+  delete player.getPlaybackQualityLabel;
+});
+
 // ---- Wheel interceptor ----
 const wheelEvent = (opts = {}) => {
   const inPlayer = opts.inPlayer !== false;

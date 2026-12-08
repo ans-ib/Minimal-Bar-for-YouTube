@@ -97,6 +97,41 @@
 .yte-chapter-label { left: 12px; }
 .yte-time-label    { right: 12px; font-variant-numeric: tabular-nums; }
 
+/* Quality in front of the time, set off by a thin divider:
+   "Full HD 60fps | 4:12 / 12:48". Same style as the time, name in bold. */
+.yte-quality {
+  display: none;
+  align-items: center;
+  margin-right: 0.55em;
+  padding-right: 0.55em;
+  border-right: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.yte-quality.yte-has-quality {
+  display: inline-flex;
+}
+
+html[data-yte-hide-quality] .yte-quality.yte-has-quality {
+  display: none;
+}
+
+.yte-quality-badge {
+  font-weight: 700;
+}
+
+.yte-quality-detail {
+  opacity: 0.8;
+}
+
+.yte-quality-badge:empty,
+.yte-quality-detail:empty {
+  display: none;
+}
+
+.yte-quality-badge:not(:empty) + .yte-quality-detail:not(:empty) {
+  margin-left: 0.4em;
+}
+
 /* "Swap sides" setting: time on the left, chapter name on the right. */
 html[data-yte-swap-labels] .yte-chapter-label { left: auto; right: 12px; }
 html[data-yte-swap-labels] .yte-time-label    { right: auto; left: 12px; }

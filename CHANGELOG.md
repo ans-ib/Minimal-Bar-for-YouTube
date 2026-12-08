@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Video quality label: the quality YouTube is playing is shown in front of the time while the controls are hidden, by its familiar name (HD, Full HD, 2K, 4K, 8K) plus the frame rate above 30fps and HDR. It can be turned off in the settings.
+
 ## [1.2.0] - 2026-11-29
 
 ### Added

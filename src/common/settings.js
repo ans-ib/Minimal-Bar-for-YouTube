@@ -31,7 +31,8 @@ export const YteSettings = {
     barHeight: 3,         // px, thickness of the minimal progress bar
     labelFontSize: 12,    // px, chapter / time label text size
     labelBgOpacity: 72,   // percent, darkness of the box behind the labels
-    swapLabels: false     // time on the left, chapter name on the right
+    swapLabels: false,    // time on the left, chapter name on the right
+    showQuality: true     // playing quality ("1080p60") in front of the time
   }),
 
   LIMITS: Object.freeze({
@@ -42,11 +43,12 @@ export const YteSettings = {
   }),
 
   /** Boolean settings; anything that isn't a real boolean keeps the default. */
-  SWITCHES: Object.freeze(['scrollVolume', 'swapLabels']),
+  SWITCHES: Object.freeze(['scrollVolume', 'swapLabels', 'showQuality']),
 
   /**
    * @returns {{scrollVolume: boolean, volumeStep: number, barHeight: number,
-   *   labelFontSize: number, labelBgOpacity: number, swapLabels: boolean}}
+   *   labelFontSize: number, labelBgOpacity: number, swapLabels: boolean,
+   *   showQuality: boolean}}
    */
   normalize(raw, { round = true } = {}) {
     const out = Object.assign({}, this.DEFAULTS);
@@ -131,5 +133,7 @@ export const YteSettings = {
     html.style.setProperty('--yte-label-bg-opacity', String(settings.labelBgOpacity / 100));
     if (settings.swapLabels) html.setAttribute('data-yte-swap-labels', '');
     else html.removeAttribute('data-yte-swap-labels');
+    if (settings.showQuality) html.removeAttribute('data-yte-hide-quality');
+    else html.setAttribute('data-yte-hide-quality', '');
   }
 };

@@ -21,6 +21,7 @@ import { YteSettings } from '../common/settings.js';
 const $ = (id) => document.getElementById(id);
 
 const scrollVolume = $('scrollVolume');
+const showQuality = $('showQuality');
 const volumeStepRow = $('volumeStepRow');
 const layoutRadios = Array.from(document.querySelectorAll('input[name="labelLayout"]'));
 const preview = $('preview');
@@ -71,6 +72,7 @@ function renderPreview() {
   preview.style.setProperty('--pv-font', (state.labelFontSize * PREVIEW_FONT_SCALE).toFixed(1) + 'px');
   preview.style.setProperty('--pv-bg', String(state.labelBgOpacity / 100));
   preview.classList.toggle('is-swapped', state.swapLabels);
+  preview.classList.toggle('no-quality', !state.showQuality);
 }
 
 function renderVolumeStepEnabled() {
@@ -82,6 +84,7 @@ function render(settings) {
   state = Object.assign({}, settings);
   savedState = Object.assign({}, settings);
   scrollVolume.checked = state.scrollVolume;
+  showQuality.checked = state.showQuality;
   for (const radio of layoutRadios) radio.checked = (radio.value === 'swapped') === state.swapLabels;
   for (const key of Object.keys(sliders)) {
     const { input, output, unit } = sliders[key];
@@ -114,6 +117,12 @@ scrollVolume.addEventListener('change', () => {
   state.scrollVolume = savedState.scrollVolume = scrollVolume.checked;
   renderVolumeStepEnabled();
   save({ scrollVolume: state.scrollVolume });
+});
+
+showQuality.addEventListener('change', () => {
+  state.showQuality = savedState.showQuality = showQuality.checked;
+  renderPreview();
+  save({ showQuality: state.showQuality });
 });
 
 for (const radio of layoutRadios) {

@@ -13,7 +13,8 @@
  * NativeControlsEnhancer
  *
  * Renders an independent overlay inside the player: a slim segmented progress
- * bar (one segment per chapter), a chapter label and a time label. The overlay
+ * bar (one segment per chapter), a chapter label and a time label (with the
+ * playing quality in front of the time). The overlay
  * is fade-toggled purely by CSS keyed off YouTube's own `.ytp-autohide` class,
  * so YouTube's chrome is never touched and no layout reflow is forced when the
  * controls hide or show.
@@ -22,6 +23,40 @@
  * animation frame, and only when they change. DOM queries for chapter layout
  * and label text run on the slower DOM_POLL_MS cadence.
  */
+/**
+ * Turns YouTube's quality label into what the overlay shows: a familiar name
+ * (shown in bold), plus the frame rate and HDR when they apply.
+ *
+ *   "720p"         -> HD
+ *   "1080p60"      -> Full HD  60fps
+ *   "1440p"        -> 2K
+ *   "2160p60 HDR"  -> 4K  60fps HDR
+ *   "4320p"        -> 8K
+ *   "480p"         -> 480p (no badge, as YouTube shows none for these)
+ *
+ * @param {string} label YouTube's label, e.g. from getPlaybackQualityLabel()
+ * @returns {{badge: string, detail: string} | null} null if it isn't a resolution
+ */
+export function formatQuality(label) {
+  const match = /^(\d{3,4})p(\d{2,3})?(.*)$/.exec(String(label || '').trim());
+  if (!match) return null;
+  const height = Number(match[1]);
+  const fps = Number(match[2] || 0);
+  const hdr = /\bHDR\b/i.test(match[3]);
+  const badge = height >= 4320 ? '8K'
+    : height >= 2160 ? '4K'
+      : height >= 1440 ? '2K'
+        : height >= 1080 ? 'Full HD'
+          : height >= 720 ? 'HD'
+            : '';
+  const detail = [
+    badge ? '' : height + 'p',
+    fps > 30 ? fps + 'fps' : '', // 24/25/30 are the norm, so only higher rates are worth showing
+    hdr ? 'HDR' : ''
+  ].filter(Boolean).join(' ');
+  return { badge, detail };
+}
+
 export class NativeControlsEnhancer {
   static DOM_POLL_MS = 250;
 
@@ -35,6 +70,11 @@ export class NativeControlsEnhancer {
     this.lastChapterSignature = '';
     this.lastChapterText = '';
     this.lastTimeText = '';
+    this.lastQualityText = '';
+    this.qualityText = null;
+    this.qualityBadge = null;
+    this.qualityDetail = null;
+    this.timeText = null;
     this.lastDomPoll = -Infinity;
     this.running = false;
     this.rafId = 0;
@@ -62,8 +102,22 @@ export class NativeControlsEnhancer {
     this.chapterLabel.className = 'yte-chapter-label';
     this.player.appendChild(this.chapterLabel);
 
+    // One pill holds the quality and the time: "1080p60 | 4:12 / 12:48".
+    // Sharing it means size, backdrop and side settings apply to both.
     this.timeLabel = document.createElement('div');
     this.timeLabel.className = 'yte-time-label';
+    this.qualityText = document.createElement('span');
+    this.qualityText.className = 'yte-quality';
+    this.qualityBadge = document.createElement('span');
+    this.qualityBadge.className = 'yte-quality-badge';
+    this.qualityDetail = document.createElement('span');
+    this.qualityDetail.className = 'yte-quality-detail';
+    this.qualityText.appendChild(this.qualityBadge);
+    this.qualityText.appendChild(this.qualityDetail);
+    this.timeText = document.createElement('span');
+    this.timeText.className = 'yte-time-text';
+    this.timeLabel.appendChild(this.qualityText);
+    this.timeLabel.appendChild(this.timeText);
     this.player.appendChild(this.timeLabel);
   }
 
@@ -74,6 +128,7 @@ export class NativeControlsEnhancer {
       this.rebuildChaptersIfNeeded();
       this.updateChapterText();
       this.updateTimeText();
+      this.updateQualityText();
     }
     this.updateProgress();
     this.rafId = requestAnimationFrame(this.frame);
@@ -182,9 +237,34 @@ export class NativeControlsEnhancer {
     const text = total ? `${current} / ${total}` : current;
     if (text !== this.lastTimeText) {
       this.lastTimeText = text;
-      this.timeLabel.textContent = text;
+      this.timeText.textContent = text;
       this.timeLabel.classList.toggle('yte-has-text', !!text);
     }
+  }
+
+  /**
+   * The playing quality as YouTube names it ("720p", "1080p60", ...), read
+   * through the page-world bridge. Empty when the setting is off, the player
+   * isn't ready, or the bridge is unavailable.
+   */
+  readQuality() {
+    const html = document.documentElement;
+    if (!html || typeof document.dispatchEvent !== 'function') return '';
+    if (html.getAttribute('data-yte-hide-quality') !== null) return '';
+    document.dispatchEvent(new CustomEvent('yte-quality-get'));
+    return (html.getAttribute('data-yte-quality') || '').trim();
+  }
+
+  updateQualityText() {
+    const label = this.readQuality();
+    if (label === this.lastQualityText) return;
+    this.lastQualityText = label;
+    // Only real resolutions; never "auto" or a placeholder.
+    const quality = formatQuality(label);
+    this.qualityBadge.textContent = quality ? quality.badge : '';
+    this.qualityDetail.textContent = quality ? quality.detail : '';
+    // Without a quality the part and its divider are hidden (content.css).
+    this.qualityText.classList.toggle('yte-has-quality', !!quality);
   }
 
   formatTime(seconds) {
@@ -223,6 +303,10 @@ export class NativeControlsEnhancer {
     this.overlay = null;
     this.chapterLabel = null;
     this.timeLabel = null;
+    this.qualityText = null;
+    this.qualityBadge = null;
+    this.qualityDetail = null;
+    this.timeText = null;
     this.chapterFills = [];
   }
 }

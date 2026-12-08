@@ -62,7 +62,7 @@ Everything below is ready to paste into the Developer Dashboard. Anything in
 
 **Permission justification — `storage`:**
 
-> Stores the user's settings (wheel volume on/off, volume step, bar thickness, label text size, label background, label sides) so they persist between sessions. No other data is stored.
+> Stores the user's settings (wheel volume on/off, volume step, bar thickness, label text size, label backdrop, label sides, video quality on/off) so they persist between sessions. No other data is stored.
 
 **Are you using remote code?** No. All code is packaged in the extension.
 

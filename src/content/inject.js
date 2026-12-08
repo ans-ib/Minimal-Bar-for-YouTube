@@ -19,7 +19,8 @@
  * attributes on <html>, which both worlds can read in every browser.
  *
  * This file touches nothing but the player's volume and the storage record
- * YouTube itself uses to remember it. No network.
+ * YouTube itself uses to remember it, and reads the playing quality's name.
+ * No network.
  */
 (function () {
   'use strict';
@@ -156,6 +157,25 @@
     } catch (err) {
       /* Player not ready yet; nothing to do. */
     }
+  });
+
+  /**
+   * Publishes the quality YouTube is playing, in YouTube's own words (the
+   * label in its quality menu, such as "1080p60"). Written only when it
+   * changes, so polling it does not churn the DOM.
+   */
+  document.addEventListener('yte-quality-get', function () {
+    var player = getPlayer();
+    var label = '';
+    try {
+      if (player && typeof player.getPlaybackQualityLabel === 'function') {
+        label = String(player.getPlaybackQualityLabel() || '');
+      }
+    } catch (err) {
+      /* Player not ready yet; no label. */
+    }
+    var html = document.documentElement;
+    if (html.getAttribute('data-yte-quality') !== label) html.setAttribute('data-yte-quality', label);
   });
 
   document.addEventListener('yte-volume-get', function () {
