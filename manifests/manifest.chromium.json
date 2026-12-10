@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Minimal Bar for YouTube",
   "version": "1.0.0",
-  "description": "Minimal progress bar with chapter and time labels while YouTube's controls are hidden, plus mouse-wheel volume over the video.",
+  "description": "Minimal progress bar with chapter, quality and time labels when YouTube's controls hide, plus mouse-wheel volume over the video.",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],
   "icons": {

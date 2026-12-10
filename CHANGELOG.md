@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- The chapter, quality and time labels no longer show the ad's quality and length while an ad plays with the controls hidden.
+
 ## [1.3.2] - 2026-12-10
 
 ### Added

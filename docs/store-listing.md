@@ -23,19 +23,25 @@ Everything below is ready to paste into the Developer Dashboard. Anything in
 
 **Language:** English.
 
-**Description** (paste as is, edit freely):
+**Description** (paste as is, edit freely; the same text is in `docs/store-description.txt`, and without markdown in `docs/store-description-plain.txt` for stores that show it raw):
 
 > Minimal Bar keeps you oriented while you watch, without cluttering the player.
 >
-> **Minimal progress bar.** When YouTube hides its controls, a thin progress bar stays visible along the bottom edge of the video. It is split into the video's chapters, and the current chapter name and time appear as small unobtrusive labels. Move the mouse and YouTube's normal controls come back exactly as before.
+> **Minimal progress bar.** When YouTube hides its controls, a thin progress bar stays visible along the bottom edge of the video. It is split into the video's chapters and shows how much is already loaded ahead, like YouTube's own bar. Move the mouse and YouTube's normal controls come back exactly as before.
 >
-> **Wheel volume.** Roll the mouse wheel anywhere over the video to change the volume, in steps you choose (5% by default). A small indicator shows the new level. Trackpads are handled smoothly, scrolling up from mute unmutes, and the new volume is remembered the next time you open YouTube.
+> **Chapter, quality and time labels.** Small, unobtrusive labels show the current chapter, the time, and the quality you are really getting: 720p60, HD, QHD, 4K or 8K, with the frame rate and HDR. When YouTube's Auto picks less than the best available, a hint like ↑4K tells you.
 >
-> **Your way.** Click the toolbar icon to switch wheel volume off, make the bar thicker, or make the chapter and time labels larger. Changes apply instantly.
+> **Labels where you want them.** Put the chapter, quality and time labels in any corner of the player. Labels that share a corner line up side by side and never overlap.
 >
-> Minimal Bar uses YouTube's own player, so the native volume slider and mute button always stay in sync. It works in normal, theater and fullscreen modes.
+> **Wheel volume.** Roll the mouse wheel anywhere over the video to change the volume, in steps you choose (5% by default). A small indicator shows the new level. Trackpads are handled smoothly, scrolling up from mute unmutes, and the new volume is remembered the next time you open YouTube. YouTube's own menus still scroll normally.
 >
-> Privacy: this extension collects no data of any kind. It has no background process and no network access. The only thing it stores is your settings. It runs only on www.youtube.com.
+> **Your way.** Click the toolbar icon for the settings, with a live preview: bar thickness, label size, label backdrop opacity, a corner for each label, quality on or off, and wheel volume on or off. Changes show on the video instantly.
+>
+> Minimal Bar uses YouTube's own player, so the native volume slider and mute button always stay in sync. It works in normal, theater and fullscreen modes, and stays out of the way during ads.
+>
+> **Privacy:** collects no data of any kind. No background process, no network access. The only thing stored is your settings. Runs only on www.youtube.com.
+>
+> Free and open source (AGPL-3.0): https://github.com/ans-ib/Minimal-Bar-for-YouTube
 >
 > Not affiliated with YouTube or Google. YouTube is a trademark of Google LLC.
 
@@ -44,8 +50,8 @@ Everything below is ready to paste into the Developer Dashboard. Anything in
 | Asset | Size | Required | Notes |
 | --- | --- | --- | --- |
 | Store icon | 128×128 | Yes | Use `assets/icons/icon128.png` |
-| Screenshots | 1280×800 (or 640×400) | Yes, 1–5 | **[Take these]**: one showing the bar with chapter/time labels while controls are hidden, one showing the volume indicator mid-scroll, one of the settings popup |
-| Small promo tile | 440×280 | No | Shown in search results and category pages; worth having |
+| Screenshots | 1280×800 (or 640×400) | Yes, 1–5 | `docs/store-screenshots/1-…5-*.png`, in order: minimal bar, quality, wheel volume, label positions, settings |
+| Small promo tile | 440×280 | No | `docs/store-screenshots/promo-tile-440x280.png` |
 | Marquee | 1400×560 | No | Only used if the store features the extension |
 
 **[Optional] URLs:** homepage, support URL (a GitHub issues page works).
@@ -54,7 +60,7 @@ Everything below is ready to paste into the Developer Dashboard. Anything in
 
 **Single purpose description:**
 
-> Adds a minimal always-visible progress bar and mouse-wheel volume control to the YouTube video player.
+> Adds a minimal always-visible progress bar with chapter, quality and time labels, and mouse-wheel volume control, to the YouTube video player.
 
 **Permission justification — host permission `https://www.youtube.com/*`:**
 
@@ -102,7 +108,7 @@ is needed because no user data is handled; you may still link one if you have it
 
 - License: pick "GNU Affero General Public License v3.0" from the list.
 - Listing: reuse the Chrome description above. Categories: "Appearance" or
-  "Photos, Music & Videos". Screenshots: the same four images work.
+  "Photos, Music & Videos". Screenshots: the same five images work.
 - Privacy policy: paste the text of PRIVACY.md or link to it. Data collection
   section: "none", which matches `data_collection_permissions` in the manifest.
 - Review is mostly automated for add-ons without risky permissions; it is

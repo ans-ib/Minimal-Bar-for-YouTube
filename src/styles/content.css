@@ -189,8 +189,8 @@ html[data-yte-hide-quality] .yte-quality-label {
 /* Hide the overlay while an ad plays: its duration/chapters don't match the video. */
 #movie_player.ad-showing .yte-progress-overlay,
 #movie_player.ad-interrupting .yte-progress-overlay,
-#movie_player.ad-showing .yte-label,
-#movie_player.ad-interrupting .yte-label {
+#movie_player.ad-showing .yte-label.yte-has-text,
+#movie_player.ad-interrupting .yte-label.yte-has-text {
   opacity: 0;
   pointer-events: none;
 }

@@ -1,7 +1,7 @@
 {
   "name": "minimal-bar-for-youtube",
   "version": "1.3.2",
-  "description": "Minimal progress bar with chapter and time labels while YouTube's controls are hidden, plus mouse-wheel volume over the video.",
+  "description": "Minimal progress bar with chapter, quality and time labels when YouTube's controls hide, plus mouse-wheel volume over the video.",
   "keywords": [
     "youtube",
     "browser-extension",
