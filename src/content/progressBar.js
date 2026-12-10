@@ -187,6 +187,7 @@ export class NativeControlsEnhancer {
       this.updateChapterText();
       this.updateTimeText();
       this.updateQualityText();
+      this.updateBuffered();
     }
     this.updateProgress();
     this.rafId = requestAnimationFrame(this.frame);
@@ -219,8 +220,11 @@ export class NativeControlsEnhancer {
         start: 0,
         duration: isFinite(duration) ? duration : 0,
         fill: segment.fill,
-        last: -1
+        buffer: segment.buffer,
+        last: -1,
+        lastBuffer: -1
       });
+      this.updateBuffered();
       return;
     }
 
@@ -230,19 +234,60 @@ export class NativeControlsEnhancer {
       const chapterDuration = (w / totalWidth) * duration;
       const segment = this.makeSegment(w);
       this.overlay.appendChild(segment.el);
-      this.chapterFills.push({ start: cumulative, duration: chapterDuration, fill: segment.fill, last: -1 });
+      this.chapterFills.push({
+        start: cumulative, duration: chapterDuration,
+        fill: segment.fill, buffer: segment.buffer, last: -1, lastBuffer: -1
+      });
       cumulative += chapterDuration;
     }
+    this.updateBuffered();
   }
 
   makeSegment(flexGrow) {
     const el = document.createElement('div');
     el.className = 'yte-progress-segment';
     el.style.flexGrow = String(flexGrow);
+    // The loaded-ahead part (YouTube's grey "buffered" layer) sits under the red fill.
+    const buffer = document.createElement('div');
+    buffer.className = 'yte-progress-buffer';
     const fill = document.createElement('div');
     fill.className = 'yte-progress-fill';
+    el.appendChild(buffer);
     el.appendChild(fill);
-    return { el, fill };
+    return { el, buffer, fill };
+  }
+
+  /**
+   * How far the video is loaded from the current position: the end of the
+   * buffered range that holds the playhead, as YouTube's own bar shows it.
+   * Ranges elsewhere (e.g. left over from before a seek) are not counted.
+   */
+  bufferedEnd() {
+    const t = this.video.currentTime;
+    const ranges = this.video.buffered;
+    if (!ranges || !ranges.length) return t;
+    for (let i = 0; i < ranges.length; i++) {
+      // A small tolerance: right after a seek the playhead can sit a hair
+      // before the start of the range being loaded.
+      if (ranges.start(i) <= t + 0.5 && ranges.end(i) >= t) return Math.max(t, ranges.end(i));
+    }
+    return t;
+  }
+
+  /** Grows the grey loaded layer per segment. Runs on the 250ms poll. */
+  updateBuffered() {
+    const end = this.bufferedEnd();
+    for (const seg of this.chapterFills) {
+      let p;
+      if (seg.duration <= 0) p = 0;
+      else if (end >= seg.start + seg.duration) p = 1;
+      else if (end <= seg.start) p = 0;
+      else p = (end - seg.start) / seg.duration;
+      if (p !== seg.lastBuffer) {
+        seg.lastBuffer = p;
+        seg.buffer.style.transform = `scaleX(${p})`;
+      }
+    }
   }
 
   updateProgress() {

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- The minimal bar now shows how much of the video is loaded ahead, as a lighter grey layer like YouTube's own bar.
+
+### Fixed
+- The mouse wheel scrolls YouTube's own player menus again (settings, quality, speed) instead of changing the volume.
+
 ## [1.3.1] - 2026-12-08
 
 ### Added

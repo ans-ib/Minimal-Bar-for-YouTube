@@ -138,6 +138,8 @@
     if (!target.closest('#movie_player')) return;
     // If the suggestions grid is already open, let it scroll normally.
     if (target.closest('.ytp-fullscreen-grid')) return;
+    // YouTube's own menus (settings, quality, speed...) scroll their lists.
+    if (target.closest('.ytp-popup')) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     html.setAttribute('data-yte-wheel-event', e.deltaY + ',' + e.deltaMode);

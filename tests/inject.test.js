@@ -180,10 +180,11 @@ test('quality-get publishes the label, auto mode and best playable quality, only
 const wheelEvent = (opts = {}) => {
   const inPlayer = opts.inPlayer !== false;
   const inGrid = !!opts.inGrid;
+  const inMenu = !!opts.inMenu;
   const ev = {
     deltaY: opts.deltaY ?? 100, deltaMode: 0, ctrlKey: !!opts.ctrl, metaKey: false,
     prevented: false, stopped: false,
-    target: { closest: (sel) => (sel === '#movie_player' ? (inPlayer ? {} : null) : sel === '.ytp-fullscreen-grid' ? (inGrid ? {} : null) : null) },
+    target: { closest: (sel) => (sel === '#movie_player' ? (inPlayer ? {} : null) : sel === '.ytp-fullscreen-grid' ? (inGrid ? {} : null) : sel === '.ytp-popup' ? (inMenu ? {} : null) : null) },
     preventDefault() { this.prevented = true; },
     stopImmediatePropagation() { this.stopped = true; }
   };
@@ -217,9 +218,9 @@ test('with wheel volume on, a wheel over the player is stopped before YouTube an
   assert.equal(attrs['data-yte-wheel-event'], '100,0');
 });
 
-test('wheels outside the player, ctrl+wheel and an open suggestions grid pass through', () => {
+test('wheels outside the player, ctrl+wheel, an open suggestions grid and YouTube menus pass through', () => {
   forwarded = 0;
-  for (const ev of [wheelEvent({ inPlayer: false }), wheelEvent({ ctrl: true }), wheelEvent({ inGrid: true })]) {
+  for (const ev of [wheelEvent({ inPlayer: false }), wheelEvent({ ctrl: true }), wheelEvent({ inGrid: true }), wheelEvent({ inMenu: true })]) {
     winHandlers.wheel(ev);
     assert.equal(ev.prevented || ev.stopped, false);
   }

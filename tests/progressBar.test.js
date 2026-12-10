@@ -66,6 +66,25 @@ test('fills reflect the current time per chapter', () => {
   assert.equal(f[2], 'scaleX(0)');
 });
 
+test('the grey loaded layer runs to the end of the buffered range holding the playhead', () => {
+  const ranges = (list) => ({ length: list.length, start: (i) => list[i][0], end: (i) => list[i][1] });
+  const buffers = () => e.chapterFills.map((s) => s.buffer.style.transform);
+  video.buffered = ranges([[0, 10], [40, 70]]);
+  e.updateBuffered();
+  const b = buffers();
+  assert.equal(b[0], 'scaleX(1)');
+  assert.equal(b[1], 'scaleX(1)');
+  assert.ok(b[2].startsWith('scaleX(0.2'), b[2]);
+  // A range ahead of the playhead (left over from an earlier seek) is not "loaded from here".
+  video.buffered = ranges([[80, 90]]);
+  e.updateBuffered();
+  assert.equal(buffers()[2], 'scaleX(0)');
+  assert.ok(buffers()[1].startsWith('scaleX(0.'));
+  delete video.buffered;
+  e.updateBuffered();
+  assert.ok(buffers()[1].startsWith('scaleX(0.'), 'with nothing buffered it stops at the playhead');
+});
+
 test('unchanged progress does not rewrite transforms', () => {
   e.chapterFills.forEach((s) => { s.fill.style.transform = 'UNTOUCHED'; });
   rafCb(32);

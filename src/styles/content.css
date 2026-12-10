@@ -51,6 +51,16 @@
   overflow: hidden;
 }
 
+/* Loaded ahead of the playhead, like the grey layer on YouTube's own bar. */
+.yte-progress-buffer {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.4);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 250ms linear; /* it updates every 250ms; glide between */
+}
+
 .yte-progress-fill {
   position: absolute;
   inset: 0;
@@ -269,6 +279,7 @@ html[data-yte-hide-quality] .yte-quality-label {
 
 @media (prefers-reduced-motion: reduce) {
   .yte-progress-overlay,
+  .yte-progress-buffer,
   .yte-corner,
   .yte-label,
   .yte-volume-feedback {

@@ -102,6 +102,8 @@ export class ScrollVolumeControl {
     if (event.ctrlKey || event.metaKey) return;
     // The interceptor already checked the target is inside the player.
     if (!event.fromBridge && !this.player.matches(':hover')) return;
+    // Leave YouTube's own menus (settings, quality, speed...) to scroll their lists.
+    if (!event.fromBridge && event.target && typeof event.target.closest === 'function' && event.target.closest('.ytp-popup')) return;
 
     event.preventDefault();
     event.stopPropagation();
