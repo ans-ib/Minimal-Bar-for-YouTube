@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-10
+
 ### Fixed
 - The chapter, quality and time labels no longer show the ad's quality and length while an ad plays with the controls hidden.
 
@@ -79,7 +81,8 @@ All notable changes to this project are documented here. The format follows
 - The chapter label no longer shows YouTube's "In this video" placeholder on
   videos without creator chapters.
 
-[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.2.0...v1.3.0
