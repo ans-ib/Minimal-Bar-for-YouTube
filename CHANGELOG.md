@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-10
+
 ### Added
 - The minimal bar now shows how much of the video is loaded ahead, as a lighter grey layer like YouTube's own bar.
 
@@ -74,7 +76,8 @@ All notable changes to this project are documented here. The format follows
 - The chapter label no longer shows YouTube's "In this video" placeholder on
   videos without creator chapters.
 
-[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.1.1...v1.2.0
