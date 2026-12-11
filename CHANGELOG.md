@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-11
+
 ### Added
 - Live streams: the time label shows how long the stream has been live (e.g. `1:23:45`, or `37d 2:09:38` for a 24/7 stream) with a red dot, instead of meaningless buffer times. When you rewind, it shows `position / live` with a grey dot. The bar spans the part of the stream you can rewind to and is full at the live edge, and clicking it seeks within that part. Recordings of past streams are unchanged.
 - The chapter and time labels can now be turned off, like the quality label: each row in Label positions has an Off button.
@@ -92,7 +94,8 @@ All notable changes to this project are documented here. The format follows
 - The chapter label no longer shows YouTube's "In this video" placeholder on
   videos without creator chapters.
 
-[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.3...v1.4.0
 [1.3.3]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/ans-ib/Minimal-Bar-for-YouTube/compare/v1.3.0...v1.3.1
