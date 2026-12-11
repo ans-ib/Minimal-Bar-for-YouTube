@@ -27,7 +27,6 @@ export class ScrollVolumeControl {
    */
   static WHEEL_THRESHOLD = 40;
   static FEEDBACK_MS = 1000;
-  static BAR_COUNT = 10;
 
   static ICON_PATHS = {
     muted: [
@@ -52,7 +51,7 @@ export class ScrollVolumeControl {
     this.feedbackElement = null;
     this.feedbackTimeout = 0;
     this.wheelAccumulator = 0;
-    this.bars = [];
+    this.fill = null;
     this.icons = {};
     this.textEl = null;
     this.handleWheel = this.handleWheel.bind(this);
@@ -137,7 +136,8 @@ export class ScrollVolumeControl {
     }
 
     if (next !== shown) this.setVolume(next);
-    this.showVolumeFeedback(next);
+    // Scrolling on past 0% or 100% gives the indicator a small bump.
+    this.showVolumeFeedback(next, next === shown && (next === 0 || next === 100));
   }
 
   buildFeedback() {
@@ -154,15 +154,13 @@ export class ScrollVolumeControl {
     }
     root.appendChild(iconWrap);
 
-    const bars = document.createElement('div');
-    bars.className = 'yte-volume-bars';
-    for (let i = 0; i < ScrollVolumeControl.BAR_COUNT; i++) {
-      const bar = document.createElement('div');
-      bar.className = 'yte-volume-bar';
-      this.bars.push(bar);
-      bars.appendChild(bar);
-    }
-    root.appendChild(bars);
+    // A slim slider: the fill is scaled, so it glides between levels.
+    const track = document.createElement('div');
+    track.className = 'yte-volume-track';
+    this.fill = document.createElement('div');
+    this.fill.className = 'yte-volume-fill';
+    track.appendChild(this.fill);
+    root.appendChild(track);
 
     this.textEl = document.createElement('div');
     this.textEl.className = 'yte-volume-text';
@@ -191,8 +189,11 @@ export class ScrollVolumeControl {
     return svg;
   }
 
-  /** @param {number} volume 0-100 */
-  showVolumeFeedback(volume) {
+  /**
+   * @param {number} volume 0-100
+   * @param {boolean} [atLimit] the wheel pushed past 0% or 100%
+   */
+  showVolumeFeedback(volume, atLimit) {
     if (!this.feedbackElement) this.buildFeedback();
 
     const level = volume === 0 ? 'muted' : volume < 33 ? 'low' : volume < 66 ? 'medium' : 'high';
@@ -200,9 +201,16 @@ export class ScrollVolumeControl {
       this.icons[key].classList.toggle('yte-active', key === level);
     }
 
-    const filled = Math.round((volume / 100) * this.bars.length);
-    this.bars.forEach((bar, i) => bar.classList.toggle('yte-volume-bar-filled', i < filled));
-    this.textEl.textContent = volume + '%';
+    this.fill.style.transform = `scaleX(${volume / 100})`;
+    this.textEl.textContent = volume === 0 ? 'Muted' : volume + '%';
+    this.feedbackElement.classList.toggle('yte-volume-muted', volume === 0);
+
+    // Restart the bump animation on each push past a limit, even mid-bump.
+    this.feedbackElement.classList.remove('yte-volume-limit');
+    if (atLimit) {
+      void this.feedbackElement.offsetWidth;
+      this.feedbackElement.classList.add('yte-volume-limit');
+    }
 
     this.feedbackElement.classList.add('yte-visible');
     clearTimeout(this.feedbackTimeout);
@@ -249,7 +257,7 @@ export class ScrollVolumeControl {
     clearTimeout(this.feedbackTimeout);
     if (this.feedbackElement) this.feedbackElement.remove();
     this.feedbackElement = null;
-    this.bars = [];
+    this.fill = null;
     this.icons = {};
     this.textEl = null;
   }

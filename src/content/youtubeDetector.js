@@ -36,8 +36,15 @@ export class YouTubeDetector {
     return player ? player.querySelector('video.html5-main-video') : null;
   }
 
+  /**
+   * Watch pages, plus the two kinds of live link that open the same player:
+   * youtube.com/live/<id> and a channel's /live page (@name, channel, c, user).
+   */
   isVideoPage() {
-    return window.location.pathname === '/watch';
+    const path = window.location.pathname;
+    return path === '/watch' ||
+      /^\/live\/[^/]+\/?$/.test(path) ||
+      /^\/(@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)\/live\/?$/.test(path);
   }
 
   /**

@@ -49,14 +49,14 @@ const CORNER_NAMES = {
 
 /**
  * Builds a row of corner buttons per label (radio inputs named after the
- * setting, e.g. chapterPosition). Quality also gets an Off button.
+ * setting, e.g. chapterPosition), plus an Off button that turns the label off.
  */
 function buildPositionPickers() {
   const radios = [];
   for (const row of document.querySelectorAll('.pos-row')) {
     const label = row.dataset.label;
     const group = row.querySelector('.corners');
-    const values = YteSettings.POSITIONS.concat(label === 'quality' ? ['off'] : []);
+    const values = YteSettings.POSITIONS.concat(['off']);
     for (const value of values) {
       const option = document.createElement('label');
       option.className = 'corner-opt';
@@ -88,9 +88,9 @@ function buildPositionPickers() {
 
 const positionRadios = buildPositionPickers();
 
-/** The value a position radio group should show: its corner, or Off for a hidden quality. */
+/** The value a position radio group should show: its corner, or Off for a hidden label. */
 function positionValue(name) {
-  if (name === 'qualityPosition' && !state.showQuality) return 'off';
+  if (!state[YteSettings.showKey(name.replace('Position', ''))]) return 'off';
   return state[name];
 }
 
@@ -130,14 +130,16 @@ function renderPreview() {
   preview.style.setProperty('--pv-bar', state.barHeight + 'px');
   preview.style.setProperty('--pv-font', (state.labelFontSize * PREVIEW_FONT_SCALE).toFixed(1) + 'px');
   preview.style.setProperty('--pv-bg', String(state.labelBgOpacity / 100));
-  preview.classList.toggle('no-quality', !state.showQuality);
+  for (const label of YteSettings.LABELS) {
+    preview.classList.toggle('no-' + label, !state[YteSettings.showKey(label)]);
+  }
   // Same corner layout as the real player: labels appended in a fixed order.
   for (const label of YteSettings.LABELS) {
     const corner = previewCorners[state[label + 'Position']];
     if (corner) corner.appendChild(previewLabels[label]);
   }
   const topLeftUsed = YteSettings.LABELS.some((label) =>
-    state[label + 'Position'] === 'top-left' && (label !== 'quality' || state.showQuality));
+    state[label + 'Position'] === 'top-left' && state[YteSettings.showKey(label)]);
   preview.classList.toggle('has-top-left', topLeftUsed);
 }
 
@@ -187,9 +189,10 @@ scrollVolume.addEventListener('change', () => {
 for (const radio of positionRadios) {
   radio.addEventListener('change', () => {
     if (!radio.checked) return;
+    const show = YteSettings.showKey(radio.name.replace('Position', ''));
     const partial = radio.value === 'off'
-      ? { showQuality: false }
-      : { [radio.name]: radio.value, ...(radio.name === 'qualityPosition' ? { showQuality: true } : {}) };
+      ? { [show]: false }
+      : { [radio.name]: radio.value, [show]: true };
     Object.assign(state, partial);
     Object.assign(savedState, partial);
     renderPreview();

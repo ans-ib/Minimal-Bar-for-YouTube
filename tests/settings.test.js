@@ -23,7 +23,7 @@ globalThis.document = {
     removeAttribute: (k) => { delete htmlAttrs[k]; }
   }
 };
-const BASE = { scrollVolume: true, volumeStep: 5, barHeight: 3, labelFontSize: 12, labelBgOpacity: 72, showQuality: true,
+const BASE = { scrollVolume: true, volumeStep: 5, barHeight: 3, labelFontSize: 12, labelBgOpacity: 72, showChapter: true, showQuality: true, showTime: true,
   chapterPosition: 'bottom-left', qualityPosition: 'bottom-right', timePosition: 'bottom-right' };
 
 const { YteSettings } = await import('../src/common/settings.js');
@@ -117,4 +117,17 @@ test('video quality shows by default and can be turned off', () => {
   YteSettings.applyToDocument(YteSettings.normalize({ showQuality: true }));
   assert.equal('data-yte-hide-quality' in htmlAttrs, false);
   assert.equal(YteSettings.normalize({ showQuality: 'off' }).showQuality, true);
+});
+
+test('the chapter and time labels can be turned off too', () => {
+  assert.equal(YteSettings.DEFAULTS.showChapter, true);
+  assert.equal(YteSettings.DEFAULTS.showTime, true);
+  assert.equal(YteSettings.showKey('chapter'), 'showChapter');
+  YteSettings.applyToDocument(YteSettings.normalize({ showChapter: false, showTime: false }));
+  assert.equal('data-yte-hide-chapter' in htmlAttrs, true);
+  assert.equal('data-yte-hide-time' in htmlAttrs, true);
+  assert.equal('data-yte-hide-quality' in htmlAttrs, false);
+  YteSettings.applyToDocument(YteSettings.normalize({}));
+  assert.equal('data-yte-hide-chapter' in htmlAttrs, false);
+  assert.equal('data-yte-hide-time' in htmlAttrs, false);
 });

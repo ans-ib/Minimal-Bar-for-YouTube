@@ -39,7 +39,7 @@ const session = makeStorage();
 globalThis.document = {
   addEventListener: (t, f) => { docHandlers[t] = f; },
   getElementById: (id) => (id === 'movie_player' && playerPresent ? player : null),
-  documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: (k) => (k in attrs ? attrs[k] : null) }
+  documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: (k) => (k in attrs ? attrs[k] : null), removeAttribute: (k) => { delete attrs[k]; } }
 };
 globalThis.window = {
   localStorage: local,
@@ -174,6 +174,22 @@ test('quality-get publishes the label, auto mode and best playable quality, only
   delete player.getPlaybackQualityLabel;
   delete player.getPreferredQuality;
   delete player.getAvailableQualityData;
+});
+
+test('live-get publishes the rewindable window only for a stream that is live now', () => {
+  player.getVideoData = () => ({ isLive: true });
+  player.getProgressState = () => ({ offset: 10, seekableStart: 20, seekableEnd: 500, isAtLiveHead: true, current: 500 });
+  docHandlers['yte-live-get']();
+  assert.deepEqual(JSON.parse(attrs['data-yte-live']), { offset: 10, start: 20, end: 500, atEdge: true });
+  // The recording of a past stream is an ordinary video.
+  player.getVideoData = () => ({ isLive: false });
+  docHandlers['yte-live-get']();
+  assert.equal('data-yte-live' in attrs, false);
+  player.getVideoData = () => { throw new Error('not ready'); };
+  docHandlers['yte-live-get']();
+  assert.equal('data-yte-live' in attrs, false);
+  delete player.getVideoData;
+  delete player.getProgressState;
 });
 
 // ---- Wheel interceptor ----

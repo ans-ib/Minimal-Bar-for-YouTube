@@ -249,6 +249,51 @@ test('the playing quality comes from the page bridge, and only real resolutions 
   delete document.dispatchEvent;
 });
 
+test('a stream that is live now shows how long it has been on, and the bar spans the rewindable part', () => {
+  const htmlAttrs = {};
+  let state = { offset: 500, start: 500, end: 1600, atEdge: true };
+  globalThis.CustomEvent = class { constructor(type) { this.type = type; } };
+  document.documentElement = { getAttribute: (k) => (k in htmlAttrs ? htmlAttrs[k] : null), setAttribute: (k, v) => { htmlAttrs[k] = v; } };
+  document.dispatchEvent = (ev) => {
+    if (ev.type !== 'yte-live-get') return;
+    if (state) htmlAttrs['data-yte-live'] = JSON.stringify(state);
+    else delete htmlAttrs['data-yte-live'];
+  };
+  const saved = video.currentTime;
+  const cls = (c) => e.timeLabel.classList.contains(c);
+  // At the live edge: the player clock reads 1600 s since the broadcast began.
+  video.currentTime = 1100;
+  e.updateLive(); e.updateTimeText(); e.updateProgress();
+  assert.equal(e.timeLabel.textContent, '26:40');
+  assert.ok(cls('yte-live') && !cls('yte-live-behind'));
+  assert.ok(e.chapterFills.every((s) => s.fill.style.transform === 'scaleX(1)'));
+  // Rewound to the middle of the window.
+  state = { ...state, atEdge: false };
+  video.currentTime = 550;
+  e.updateLive(); e.updateTimeText(); e.updateProgress();
+  assert.equal(e.timeLabel.textContent, '17:30 / 26:40');
+  assert.ok(cls('yte-live-behind'));
+  assert.equal(e.chapterFills[0].fill.style.transform, 'scaleX(0.5)');
+  // A click three quarters along lands three quarters through the window.
+  e.handleSeek({ clientX: 75, stopPropagation() {} });
+  assert.equal(video.currentTime, 500 + 0.75 * 1100 - 500);
+  // Once the stream is no longer live, it is an ordinary video again.
+  state = null;
+  e.updateLive(); e.updateTimeText();
+  assert.equal(e.live, null);
+  assert.ok(e.timeLabel.textContent.startsWith('13:45 / '), e.timeLabel.textContent);
+  assert.ok(!cls('yte-live') && !cls('yte-live-behind'));
+  video.currentTime = saved;
+  delete document.documentElement;
+  delete document.dispatchEvent;
+});
+
+test('a live stream past a day shows days', () => {
+  assert.equal(e.formatLiveTime(3600 * 5 + 7), '5:00:07');
+  assert.equal(e.formatLiveTime(86400 * 37 + 2 * 3600 + 9 * 60 + 8), '37d 2:09:08');
+  assert.equal(e.formatLiveTime(86400 + 65), '1d 0:01:05');
+});
+
 test('a click on the overlay seeks without reaching the player', () => {
   let propagated = true;
   e.handleSeek({ clientX: 25, stopPropagation: () => { propagated = false; } });

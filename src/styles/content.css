@@ -47,7 +47,8 @@
   position: relative;
   height: 100%;
   flex-basis: 0;
-  background: rgba(255, 255, 255, 0.18);
+  /* YouTube's own track colour: a dark grey that reads on bright scenes too. */
+  background: rgba(40, 40, 40, 0.6);
   overflow: hidden;
 }
 
@@ -64,7 +65,8 @@
 .yte-progress-fill {
   position: absolute;
   inset: 0;
-  background: #f00;
+  /* YouTube's played colour: red easing into pink at the playhead. */
+  background: linear-gradient(90deg, #ff0033 80%, #ff2791);
   transform: scaleX(0);
   transform-origin: left center;
   will-change: transform;
@@ -157,7 +159,9 @@
   gap: 0.4em;
 }
 
-html[data-yte-hide-quality] .yte-quality-label {
+html[data-yte-hide-chapter] .yte-chapter-label,
+html[data-yte-hide-quality] .yte-quality-label,
+html[data-yte-hide-time] .yte-time-label {
   display: none;
 }
 
@@ -186,6 +190,23 @@ html[data-yte-hide-quality] .yte-quality-label {
   display: none;
 }
 
+/* Live streams: a dot before the running time, red at the live edge and grey
+   when rewound, like YouTube's own live badge. */
+.yte-time-label.yte-live::before {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: #ff3b3b;
+  vertical-align: 0.08em;
+}
+
+.yte-time-label.yte-live-behind::before {
+  background: rgba(255, 255, 255, 0.55);
+}
+
 /* Hide the overlay while an ad plays: its duration/chapters don't match the video. */
 #movie_player.ad-showing .yte-progress-overlay,
 #movie_player.ad-interrupting .yte-progress-overlay,
@@ -199,32 +220,50 @@ html[data-yte-hide-quality] .yte-quality-label {
 
 .yte-volume-feedback {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 14px;
+  right: 14px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background-color: rgba(0, 0, 0, 0.6);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border-radius: 6px;
+  gap: 10px;
+  padding: 8px 14px 8px 11px;
+  background-color: rgba(18, 18, 18, 0.72);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  font-family: 'Roboto', Arial, sans-serif;
   z-index: 10000;
   opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transform-origin: top right;
   pointer-events: none;
-  transition: opacity 0.2s ease;
+  transition:
+    opacity 180ms ease,
+    transform 240ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 
 .yte-volume-feedback.yte-visible {
   opacity: 1;
+  transform: none;
+}
+
+/* Scrolling on past 0% or 100%: a small bump says "that's the limit". */
+.yte-volume-feedback.yte-visible.yte-volume-limit {
+  animation: yte-volume-bump 260ms ease-out;
+}
+
+@keyframes yte-volume-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
 }
 
 .yte-volume-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -238,41 +277,37 @@ html[data-yte-hide-quality] .yte-quality-label {
   display: block;
 }
 
-.yte-volume-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 1.5px;
-  height: 14px;
+.yte-volume-track {
+  position: relative;
+  width: 96px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
 }
 
-.yte-volume-bar {
-  width: 2px;
-  background-color: rgba(255, 255, 255, 0.2);
-  border-radius: 1px;
+.yte-volume-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: #fff;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 140ms ease-out;
 }
-
-.yte-volume-bar.yte-volume-bar-filled {
-  background-color: rgba(255, 255, 255, 0.9);
-}
-
-.yte-volume-bar:nth-child(1)  { height: 3px; }
-.yte-volume-bar:nth-child(2)  { height: 4px; }
-.yte-volume-bar:nth-child(3)  { height: 5px; }
-.yte-volume-bar:nth-child(4)  { height: 7px; }
-.yte-volume-bar:nth-child(5)  { height: 8px; }
-.yte-volume-bar:nth-child(6)  { height: 9px; }
-.yte-volume-bar:nth-child(7)  { height: 10px; }
-.yte-volume-bar:nth-child(8)  { height: 11px; }
-.yte-volume-bar:nth-child(9)  { height: 12px; }
-.yte-volume-bar:nth-child(10) { height: 14px; }
 
 .yte-volume-text {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 12px;
-  font-weight: 400;
-  font-family: 'Roboto', Arial, sans-serif;
-  min-width: 28px;
+  min-width: 4ch;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.yte-volume-muted .yte-volume-text {
+  color: rgba(255, 255, 255, 0.7);
 }
 
 /* ==================== Reduced motion ==================== */
@@ -282,8 +317,13 @@ html[data-yte-hide-quality] .yte-quality-label {
   .yte-progress-buffer,
   .yte-corner,
   .yte-label,
-  .yte-volume-feedback {
+  .yte-volume-feedback,
+  .yte-volume-fill {
     transition: none;
+  }
+
+  .yte-volume-feedback.yte-visible.yte-volume-limit {
+    animation: none;
   }
 }
 

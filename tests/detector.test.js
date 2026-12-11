@@ -57,6 +57,19 @@ test('navigation to a non-watch page does not call back', () => {
   pathname = '/watch';
 });
 
+test('live links open the player too: /live/<id> and a channel\'s /live page', () => {
+  const d2 = new YouTubeDetector();
+  for (const path of ['/live/abc123', '/@LofiGirl/live', '/channel/UC123/live', '/c/name/live', '/user/name/live/']) {
+    pathname = path;
+    assert.equal(d2.isVideoPage(), true, path);
+  }
+  for (const path of ['/', '/@LofiGirl', '/@LofiGirl/videos', '/live', '/feed/live', '/shorts/abc']) {
+    pathname = path;
+    assert.equal(d2.isVideoPage(), false, path);
+  }
+  pathname = '/watch';
+});
+
 test('the observer only re-fires for a different element', () => {
   playerPresent = false; video.isConnected = false; player.isConnected = false;
   mutationCb();

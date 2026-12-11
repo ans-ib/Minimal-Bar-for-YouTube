@@ -31,7 +31,9 @@ export const YteSettings = {
     barHeight: 3,         // px, thickness of the minimal progress bar
     labelFontSize: 12,    // px, chapter / time label text size
     labelBgOpacity: 72,   // percent, darkness of the box behind the labels
+    showChapter: true,    // chapter name label
     showQuality: true,    // playing quality label ("HD 60fps")
+    showTime: true,       // time label
     // Which corner of the player each label sits in (see POSITIONS).
     chapterPosition: 'bottom-left',
     qualityPosition: 'bottom-right',
@@ -52,11 +54,16 @@ export const YteSettings = {
   }),
 
   /** Boolean settings; anything that isn't a real boolean keeps the default. */
-  SWITCHES: Object.freeze(['scrollVolume', 'showQuality']),
+  SWITCHES: Object.freeze(['scrollVolume', 'showChapter', 'showQuality', 'showTime']),
+  /** The on/off switch for each label, e.g. chapter -> showChapter. */
+  showKey(label) {
+    return 'show' + label[0].toUpperCase() + label.slice(1);
+  },
 
   /**
    * @returns {{scrollVolume: boolean, volumeStep: number, barHeight: number,
-   *   labelFontSize: number, labelBgOpacity: number, showQuality: boolean,
+   *   labelFontSize: number, labelBgOpacity: number,
+   *   showChapter: boolean, showQuality: boolean, showTime: boolean,
    *   chapterPosition: string, qualityPosition: string, timePosition: string}}
    */
   normalize(raw, { round = true } = {}) {
@@ -156,7 +163,10 @@ export const YteSettings = {
     html.style.setProperty('--yte-label-bg-opacity', String(settings.labelBgOpacity / 100));
     // Corner per label, in LABELS order; the overlay reads it to place them.
     html.setAttribute('data-yte-layout', this.LABELS.map((l) => settings[l + 'Position']).join(' '));
-    if (settings.showQuality) html.removeAttribute('data-yte-hide-quality');
-    else html.setAttribute('data-yte-hide-quality', '');
+    // A label switched off: data-yte-hide-chapter / -quality / -time.
+    for (const label of this.LABELS) {
+      if (settings[this.showKey(label)]) html.removeAttribute('data-yte-hide-' + label);
+      else html.setAttribute('data-yte-hide-' + label, '');
+    }
   }
 };

@@ -109,7 +109,23 @@ test('the indicator shows the value that was set', () => {
   reset(50);
   wheel(-100);
   assert.equal(ctl.textEl.textContent, '55%');
+  assert.equal(ctl.fill.style.transform, 'scaleX(0.55)');
   assert.ok(ctl.icons.medium.classList.contains('yte-active'));
+});
+
+test('at 0 the indicator reads Muted, and scrolling past a limit bumps it', () => {
+  reset(5);
+  wheel(100);
+  assert.equal(ctl.textEl.textContent, 'Muted');
+  assert.ok(ctl.feedbackElement.classList.contains('yte-volume-muted'));
+  assert.equal(ctl.feedbackElement.classList.contains('yte-volume-limit'), false, 'reaching 0 is not pushing past it');
+  wheel(100);
+  assert.ok(ctl.feedbackElement.classList.contains('yte-volume-limit'));
+  reset(100);
+  wheel(-100);
+  assert.equal(ctl.textEl.textContent, '100%');
+  assert.equal(ctl.feedbackElement.classList.contains('yte-volume-muted'), false);
+  assert.ok(ctl.feedbackElement.classList.contains('yte-volume-limit'));
 });
 
 test('the step can be changed while running and applies to the next notch', () => {

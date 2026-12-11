@@ -203,6 +203,35 @@
     if (html.getAttribute('data-yte-quality') !== value) html.setAttribute('data-yte-quality', value);
   });
 
+  /**
+   * Live stream bridge, answered synchronously like the quality one. On a
+   * stream that is live right now it publishes the seekable window in the
+   * player's own clock, which counts from the start of the broadcast, plus the
+   * offset between that clock and the video element's currentTime. Removed on
+   * anything that is not live (including recordings of past streams).
+   */
+  document.addEventListener('yte-live-get', function () {
+    var player = getPlayer();
+    var value = '';
+    try {
+      var data = player && typeof player.getVideoData === 'function' ? player.getVideoData() : null;
+      if (data && data.isLive && typeof player.getProgressState === 'function') {
+        var ps = player.getProgressState() || {};
+        if (isFinite(ps.seekableStart) && isFinite(ps.seekableEnd) && isFinite(ps.offset)) {
+          value = JSON.stringify({ offset: ps.offset, start: ps.seekableStart, end: ps.seekableEnd, atEdge: !!ps.isAtLiveHead });
+        }
+      }
+    } catch (err) {
+      /* Player not ready yet: treat as not live. */
+    }
+    var html = document.documentElement;
+    if (value) {
+      if (html.getAttribute('data-yte-live') !== value) html.setAttribute('data-yte-live', value);
+    } else if (html.getAttribute('data-yte-live') !== null) {
+      html.removeAttribute('data-yte-live');
+    }
+  });
+
   document.addEventListener('yte-volume-get', function () {
     var player = getPlayer();
     if (!player) return;

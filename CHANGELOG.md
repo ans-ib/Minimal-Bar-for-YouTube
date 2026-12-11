@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Live streams: the time label shows how long the stream has been live (e.g. `1:23:45`, or `37d 2:09:38` for a 24/7 stream) with a red dot, instead of meaningless buffer times. When you rewind, it shows `position / live` with a grey dot. The bar spans the part of the stream you can rewind to and is full at the live edge, and clicking it seeks within that part. Recordings of past streams are unchanged.
+- The chapter and time labels can now be turned off, like the quality label: each row in Label positions has an Off button.
+
+### Changed
+- Redesigned volume indicator: a rounded pill with a smooth slider instead of ten small bars. It pops in, reads "Muted" at 0, and gives a small bump when you scroll past 0% or 100%.
+
+### Fixed
+- The minimal bar now uses the same colours as YouTube's own bar: a dark grey track and a lighter grey loaded part that stay visible on bright scenes (they used to almost vanish), and the red that eases into pink at the playhead.
+- The extension now also runs on live links (`youtube.com/live/…` and a channel's `/live` page), not only on `/watch` pages.
+
 ## [1.3.3] - 2026-12-10
 
 ### Fixed

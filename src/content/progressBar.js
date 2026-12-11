@@ -95,6 +95,9 @@ export class NativeControlsEnhancer {
     this.lastChapterText = '';
     this.lastTimeText = '';
     this.lastQualityText = '';
+    this.lastLiveText = null;
+    // Set while the video is a stream that is live right now (see updateLive).
+    this.live = null;
     this.lastLayout = null;
     this.corners = {};
     this.qualityLabel = null;
@@ -183,6 +186,7 @@ export class NativeControlsEnhancer {
     if (now - this.lastDomPoll >= NativeControlsEnhancer.DOM_POLL_MS) {
       this.lastDomPoll = now;
       this.applyLayout();
+      this.updateLive();
       this.rebuildChaptersIfNeeded();
       this.updateChapterText();
       this.updateTimeText();
@@ -277,6 +281,16 @@ export class NativeControlsEnhancer {
   /** Grows the grey loaded layer per segment. Runs on the 250ms poll. */
   updateBuffered() {
     const end = this.bufferedEnd();
+    if (this.live) {
+      const p = this.liveRatio(end);
+      for (const seg of this.chapterFills) {
+        if (p !== seg.lastBuffer) {
+          seg.lastBuffer = p;
+          seg.buffer.style.transform = `scaleX(${p})`;
+        }
+      }
+      return;
+    }
     for (const seg of this.chapterFills) {
       let p;
       if (seg.duration <= 0) p = 0;
@@ -292,6 +306,18 @@ export class NativeControlsEnhancer {
 
   updateProgress() {
     const t = this.video.currentTime;
+    if (this.live) {
+      // A live stream fills the bar across the part you can rewind to; at
+      // the live edge it is full, as on YouTube's own bar.
+      const p = this.liveRatio(t);
+      for (const seg of this.chapterFills) {
+        if (p !== seg.last) {
+          seg.last = p;
+          seg.fill.style.transform = `scaleX(${p})`;
+        }
+      }
+      return;
+    }
     for (const seg of this.chapterFills) {
       let p;
       if (seg.duration <= 0) p = 0;
@@ -334,7 +360,71 @@ export class NativeControlsEnhancer {
     }
   }
 
+  /**
+   * Reads the live state from the page bridge (inject.js): on a stream that
+   * is live right now, the rewindable window in the player's clock, which
+   * counts from the start of the broadcast. Anything else, including the
+   * recording of a past stream, is an ordinary video.
+   */
+  updateLive() {
+    const html = document.documentElement;
+    let raw = '';
+    if (html && typeof document.dispatchEvent === 'function') {
+      document.dispatchEvent(new CustomEvent('yte-live-get'));
+      raw = html.getAttribute('data-yte-live') || '';
+    }
+    let live = null;
+    try {
+      const s = raw ? JSON.parse(raw) : null;
+      if (s && [s.offset, s.start, s.end].every(Number.isFinite)) live = s;
+    } catch (e) {
+      live = null;
+    }
+    this.live = live;
+  }
+
+  /** Where a video time falls on a live stream's bar, 0 to 1. */
+  liveRatio(videoTime) {
+    const { offset, start, end } = this.live;
+    // The edge keeps moving between polls; the playhead can be past the last reading.
+    const edge = Math.max(end, this.video.currentTime + offset);
+    if (edge <= start) return 1;
+    return Math.min(1, Math.max(0, (videoTime + offset - start) / (edge - start)));
+  }
+
+  /**
+   * On a live stream: how long it has been broadcasting, at the playhead. At
+   * the live edge that is the running time with a red dot; when rewound it is
+   * "position / live", with the dot greyed like YouTube's live badge.
+   */
+  updateLiveTimeText() {
+    const { offset, end, atEdge } = this.live;
+    const position = this.video.currentTime + offset;
+    const edge = Math.max(end, position);
+    const behind = !atEdge && edge - position > 3;
+    const text = behind
+      ? `${this.formatLiveTime(position)} / ${this.formatLiveTime(edge)}`
+      : this.formatLiveTime(position);
+    const key = (behind ? 'b' : 'e') + text;
+    if (key === this.lastLiveText) return;
+    this.lastLiveText = key;
+    this.lastTimeText = '';
+    this.timeLabel.textContent = text;
+    this.timeLabel.classList.add('yte-live');
+    this.timeLabel.classList.toggle('yte-live-behind', behind);
+    this.timeLabel.classList.toggle('yte-has-text', !!text);
+  }
+
   updateTimeText() {
+    if (this.live) {
+      this.updateLiveTimeText();
+      return;
+    }
+    if (this.lastLiveText !== null) {
+      this.lastLiveText = null;
+      this.timeLabel.classList.remove('yte-live');
+      this.timeLabel.classList.remove('yte-live-behind');
+    }
     const current = this.formatTime(this.video.currentTime);
     const total = this.formatTime(this.video.duration);
     const text = total ? `${current} / ${total}` : current;
@@ -379,6 +469,14 @@ export class NativeControlsEnhancer {
     this.qualityLabel.classList.toggle('yte-has-text', !!quality);
   }
 
+  /** Like formatTime, but a 24/7 stream reads "37d 2:09:08" rather than "890:09:08". */
+  formatLiveTime(seconds) {
+    const days = Math.floor(seconds / 86400);
+    if (!isFinite(seconds) || days < 1) return this.formatTime(seconds);
+    const rest = this.formatTime(seconds - days * 86400);
+    return `${days}d ${rest.length <= 5 ? '0:' + rest.padStart(5, '0') : rest}`;
+  }
+
   formatTime(seconds) {
     if (!isFinite(seconds) || seconds < 0) return '';
     const total = Math.floor(seconds);
@@ -392,6 +490,15 @@ export class NativeControlsEnhancer {
   handleSeek(event) {
     // Don't let the click reach the player, where it would toggle play/pause.
     event.stopPropagation();
+    if (this.live) {
+      const rect = this.overlay.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      const { offset, start, end } = this.live;
+      const edge = Math.max(end, this.video.currentTime + offset);
+      this.video.currentTime = start + ratio * (edge - start) - offset;
+      return;
+    }
     const duration = this.video.duration;
     if (!isFinite(duration) || duration <= 0) return;
     const rect = this.overlay.getBoundingClientRect();
@@ -421,6 +528,8 @@ export class NativeControlsEnhancer {
     this.qualityDetail = null;
     this.qualityBetter = null;
     this.lastLayout = null;
+    this.live = null;
+    this.lastLiveText = null;
     this.chapterFills = [];
   }
 }
